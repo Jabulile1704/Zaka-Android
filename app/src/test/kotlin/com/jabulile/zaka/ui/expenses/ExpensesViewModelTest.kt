@@ -134,7 +134,11 @@ class ExpensesViewModelTest {
         assertNull(viewModel.state.filter { it.undoable == null }.first().undoable)
 
         viewModel.undoDelete()
-        assertEquals("and undoing afterwards does nothing", 0, viewModel.state.value.days.size)
+
+        // Asserted against the store, not the state: the list is fed by a
+        // database flow, so its latest value is not a reliable witness to a
+        // write that has only just happened.
+        assertNull("and undoing afterwards puts nothing back", repository.find(id))
     }
 
     @Test
