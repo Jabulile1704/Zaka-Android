@@ -20,6 +20,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -146,6 +147,13 @@ private fun ExpenseRow(
     val swipe = rememberSwipeToDismissBoxState()
     val deleteLabel = stringResource(R.string.expense_delete_action)
 
+    // Remembered, not rebuilt: a new action on every recomposition
+    // invalidates the semantics node with it, on a list that re-emits
+    // whenever any expense changes.
+    val rowActions = remember(deleteLabel, onDelete) {
+        listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+    }
+
     SwipeToDismissBox(
         state = swipe,
         modifier = modifier,
@@ -164,14 +172,7 @@ private fun ExpenseRow(
                     onClickLabel = stringResource(R.string.expense_edit_action),
                     onClick = onEdit,
                 )
-                .semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(deleteLabel) {
-                            onDelete()
-                            true
-                        },
-                    )
-                },
+                .semantics { customActions = rowActions },
             headlineContent = { Text(expense.title) },
             // Only when there is a note to be the headline. Without this an
             // expense with no note reads "Airtime" above "Airtime".

@@ -116,7 +116,7 @@ class ExpenseFormViewModelTest {
                 date = Instant.parse("2026-11-01T06:30:00Z"),
                 note = "November",
             ),
-        )
+        )!!
 
         val state = editing(id).state.filter { it.loaded }.first()
 
@@ -132,7 +132,7 @@ class ExpenseFormViewModelTest {
         val original = Instant.parse("2026-11-01T06:30:00Z")
         val id = expenses.save(
             Expense(amount = 100.0, category = ExpenseCategory.RENT, date = original),
-        )
+        )!!
 
         val form = editing(id)
         form.state.filter { it.loaded }.first()
@@ -146,7 +146,7 @@ class ExpenseFormViewModelTest {
     fun `updating does not add a second row`() = runTest {
         val id = expenses.save(
             Expense(amount = 100.0, category = ExpenseCategory.RENT, date = Instant.now()),
-        )
+        )!!
 
         val form = editing(id)
         form.state.filter { it.loaded }.first()
@@ -162,7 +162,7 @@ class ExpenseFormViewModelTest {
     fun `deleting from the form removes the expense`() = runTest {
         val id = expenses.save(
             Expense(amount = 100.0, category = ExpenseCategory.RENT, date = Instant.now()),
-        )
+        )!!
 
         val form = editing(id)
         form.state.filter { it.loaded }.first()

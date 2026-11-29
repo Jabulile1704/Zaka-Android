@@ -58,7 +58,7 @@ class ExpenseStoreTest {
                 date = Instant.parse("2026-11-22T17:45:00Z"),
                 note = "Uber home",
             ),
-        )
+        )!!
 
         val saved = expenses.find(id)
         assertNotNull(saved)
@@ -109,10 +109,10 @@ class ExpenseStoreTest {
 
     @Test
     fun `saving an expense that has an id updates it instead of adding another`() = runTest {
-        val id = expenses.save(expense(100.0, ExpenseCategory.RENT, Instant.EPOCH))
+        val id = expenses.save(expense(100.0, ExpenseCategory.RENT, Instant.EPOCH))!!
         val again = expenses.save(
             expenses.find(id)!!.copy(amount = 120.0, note = "with the water bill"),
-        )
+        )!!
 
         assertEquals("the same row", id, again)
         assertEquals(1, expenses.observeDays().first().single().expenses.size)
@@ -121,8 +121,39 @@ class ExpenseStoreTest {
     }
 
     @Test
+    fun `saving an expense that has gone reports that it did not happen`() = runTest {
+        val id = expenses.save(expense(100.0, ExpenseCategory.RENT, Instant.EPOCH))!!
+        expenses.delete(id)
+
+        // The form was open while the row was swiped away somewhere else.
+        val result = expenses.save(
+            Expense(id = id, amount = 120.0, category = ExpenseCategory.RENT, date = Instant.EPOCH),
+        )
+
+        assertNull("an update that changed nothing is not a save", result)
+        assertNull(expenses.find(id))
+    }
+
+    @Test
+    fun `a restored expense comes back with its own id`() = runTest {
+        val original = Expense(
+            amount = 42.0,
+            category = ExpenseCategory.CASH,
+            date = Instant.parse("2026-11-10T09:00:00Z"),
+            note = "kept",
+        )
+        val id = expenses.save(original)!!
+        val saved = expenses.find(id)!!
+        expenses.delete(id)
+
+        expenses.restore(saved)
+
+        assertEquals(saved, expenses.find(id))
+    }
+
+    @Test
     fun `deleting removes the row`() = runTest {
-        val id = expenses.save(expense(100.0, ExpenseCategory.RENT, Instant.EPOCH))
+        val id = expenses.save(expense(100.0, ExpenseCategory.RENT, Instant.EPOCH))!!
         expenses.delete(id)
         assertNull(expenses.find(id))
         assertEquals(0, expenses.observeDays().first().size)

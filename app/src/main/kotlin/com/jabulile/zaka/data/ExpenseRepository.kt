@@ -47,14 +47,20 @@ class ExpenseRepository(
     /**
      * Inserts a new expense or updates an existing one, and returns its id.
      * An id of zero means new, which is what the add form hands over.
+     *
+     * **Null when an update changed nothing**, which happens when the expense
+     * was deleted from somewhere else while the form was open. Reporting the
+     * id regardless would have been a save that quietly did not happen.
      */
-    suspend fun save(expense: Expense): Long =
+    suspend fun save(expense: Expense): Long? =
         if (expense.id == 0L) {
             dao.insert(expense.toEntity())
         } else {
-            dao.update(expense.toEntity())
-            expense.id
+            expense.id.takeIf { dao.update(expense.toEntity()) > 0 }
         }
+
+    /** Puts a deleted expense back exactly as it was, its id included. */
+    suspend fun restore(expense: Expense): Long = dao.insert(expense.toEntity())
 
     suspend fun delete(id: Long) = dao.deleteById(id)
 }

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jabulile.zaka.core.CsvExport
 import com.jabulile.zaka.core.CsvFile
 import com.jabulile.zaka.core.DayGroup
+import com.jabulile.zaka.core.Expense
 import com.jabulile.zaka.data.ExpenseRepository
 import java.time.Clock
 import java.time.LocalDate
@@ -40,6 +41,8 @@ data class ExpensesUiState(
     val loaded: Boolean = false,
     /** Set when an export is ready for the share sheet. */
     val export: CsvFile? = null,
+    /** The expense just deleted, while undoing it is still offered. */
+    val undoable: Expense? = null,
 )
 
 class ExpensesViewModel(
@@ -59,6 +62,7 @@ class ExpensesViewModel(
      * so returning to the app after midnight re-reads both.
      */
     private val pending = MutableStateFlow<CsvFile?>(null)
+    private val undoable = MutableStateFlow<Expense?>(null)
 
     val state: StateFlow<ExpensesUiState> =
         flow {
@@ -68,13 +72,15 @@ class ExpensesViewModel(
                     expenses.observeDays(),
                     expenses.observeMonthTotal(YearMonth.from(today)),
                     pending,
-                ) { days, monthTotal, export ->
+                    undoable,
+                ) { days, monthTotal, export, undoable ->
                     ExpensesUiState(
                         days = days,
                         monthTotal = monthTotal,
                         today = today,
                         loaded = true,
                         export = export,
+                        undoable = undoable,
                     )
                 },
             )
@@ -84,8 +90,32 @@ class ExpensesViewModel(
             initialValue = ExpensesUiState(today = LocalDate.now(clock)),
         )
 
+    /**
+     * Deletes, and keeps the record so it can be put back.
+     *
+     * One swipe used to remove an expense permanently, with no confirmation
+     * and no way back. Holding the deleted record until the notice goes away
+     * is cheaper than a confirmation dialog on every delete, and it does not
+     * punish the common case of meaning it.
+     */
     fun delete(id: Long) {
-        viewModelScope.launch { expenses.delete(id) }
+        viewModelScope.launch {
+            val doomed = expenses.find(id) ?: return@launch
+            expenses.delete(id)
+            undoable.value = doomed
+        }
+    }
+
+    /** Puts the last deleted expense back, with its original id and place. */
+    fun undoDelete() {
+        val restored = undoable.value ?: return
+        undoable.value = null
+        viewModelScope.launch { expenses.restore(restored) }
+    }
+
+    /** The offer has been shown and has expired. */
+    fun undoExpired() {
+        undoable.value = null
     }
 
     /**

@@ -83,7 +83,7 @@ class ExpensesViewModelTest {
 
     @Test
     fun `deleting an expense drops it from the state`() = runTest {
-        val id = repository.save(expense(100.0, ExpenseCategory.RENT))
+        val id = repository.save(expense(100.0, ExpenseCategory.RENT))!!
         assertEquals(1, viewModel.state.filter { it.loaded }.first().days.size)
 
         viewModel.delete(id)
@@ -92,6 +92,49 @@ class ExpensesViewModelTest {
             0,
             viewModel.state.filter { it.loaded && it.days.isEmpty() }.first().days.size,
         )
+    }
+
+    @Test
+    fun `a deleted expense can be put back exactly as it was`() = runTest {
+        val when_ = Instant.parse("2026-11-20T10:00:00Z")
+        val id = repository.save(
+            Expense(
+                amount = 249.90,
+                category = ExpenseCategory.TRANSPORT,
+                date = when_,
+                note = "Uber home",
+            ),
+        )!!
+        viewModel.state.filter { it.loaded }.first()
+
+        viewModel.delete(id)
+        val offered = viewModel.state.filter { it.undoable != null }.first()
+        assertEquals("the offer names what went", "Uber home", offered.undoable!!.note)
+        assertNull("and it really is gone", repository.find(id))
+
+        viewModel.undoDelete()
+
+        val restored = viewModel.state.filter { it.days.isNotEmpty() }.first()
+        val back = restored.days.single().expenses.single()
+        assertEquals("the same row, not a copy", id, back.id)
+        assertEquals(249.90, back.amount, 1e-9)
+        assertEquals("Uber home", back.note)
+        assertEquals("so it keeps its place in the day", when_, back.date)
+    }
+
+    @Test
+    fun `once the offer expires there is nothing to undo`() = runTest {
+        val id = repository.save(expense(100.0, ExpenseCategory.RENT))!!
+        viewModel.state.filter { it.loaded }.first()
+
+        viewModel.delete(id)
+        viewModel.state.filter { it.undoable != null }.first()
+
+        viewModel.undoExpired()
+        assertNull(viewModel.state.filter { it.undoable == null }.first().undoable)
+
+        viewModel.undoDelete()
+        assertEquals("and undoing afterwards does nothing", 0, viewModel.state.value.days.size)
     }
 
     @Test
