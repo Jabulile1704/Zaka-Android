@@ -13,12 +13,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -127,6 +132,26 @@ fun ZakaApp(
         viewModel(factory = ExpensesViewModel.factory(expenses))
     val expensesState by expensesViewModel.state.collectAsStateWithLifecycle()
 
+    // Deleting an expense is the one destructive thing the app does, so it
+    // is offered back rather than confirmed in advance.
+    val snackbars = remember { SnackbarHostState() }
+    val deletedNotice = stringResource(R.string.expense_deleted)
+    val undoLabel = stringResource(R.string.undo)
+
+    LaunchedEffect(expensesState.undoable) {
+        if (expensesState.undoable == null) return@LaunchedEffect
+        val outcome = snackbars.showSnackbar(
+            message = deletedNotice,
+            actionLabel = undoLabel,
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        when (outcome) {
+            SnackbarResult.ActionPerformed -> expensesViewModel.undoDelete()
+            SnackbarResult.Dismissed -> expensesViewModel.undoExpired()
+        }
+    }
+
     val chooserTitle = stringResource(R.string.export_chooser)
     ShareCsvWhenRequested(
         file = expensesState.export,
@@ -141,6 +166,7 @@ fun ZakaApp(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbars) },
         bottomBar = {
             Column {
                 MonthToDate(total = expensesState.monthTotal)

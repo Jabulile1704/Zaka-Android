@@ -62,4 +62,7 @@
     <string name="scan_try_again">Ask again</string>
     <string name="scan_no_camera">This device has no camera. Type the number in instead — everything else works the same.</string>
     <string name="scan_no_permission">Zaka needs the camera to read a barcode. It is only used while this screen is open, and nothing is saved but the number.</string>
+
+    <string name="expense_deleted">Expense deleted</string>
+    <string name="undo">Undo</string>
 </resources>

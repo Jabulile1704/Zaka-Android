@@ -38,8 +38,9 @@ interface ExpenseDao {
     @Insert
     suspend fun insert(expense: ExpenseEntity): Long
 
+    /** Returns the number of rows changed, which is 0 if it has gone. */
     @Update
-    suspend fun update(expense: ExpenseEntity)
+    suspend fun update(expense: ExpenseEntity): Int
 
     @Delete
     suspend fun delete(expense: ExpenseEntity)

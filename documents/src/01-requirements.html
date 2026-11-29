@@ -90,6 +90,7 @@ that holds the requirement, or states how else it is checked.</p>
 <tr><td class="id">FR-14</td><td>Editing an expense preserves its time of day, so correcting an amount does not reorder the list.</td><td class="c">S</td><td>#6</td><td><span class="mono">ExpenseFormViewModelTest</span></td></tr>
 <tr><td class="id">FR-15</td><td>Updating an expense modifies the existing record rather than creating a second one.</td><td class="c">M</td><td>#6</td><td><span class="mono">ExpenseFormViewModelTest</span></td></tr>
 <tr><td class="id">FR-16</td><td>An expense can be deleted by swiping its row, and by an equivalent non-gesture action.</td><td class="c">M</td><td>#5, #14</td><td><span class="mono">AccessibilityTest</span></td></tr>
+<tr><td class="id">FR-16a</td><td>A deletion can be undone for a short interval afterwards, restoring the expense with its original identity and position rather than as a new one.</td><td class="c">M</td><td>#32</td><td><span class="mono">ExpensesViewModelTest</span>, <span class="mono">ExpenseStoreTest</span></td></tr>
 <tr><td class="id">FR-17</td><td>Opening an expense that has already been deleted closes the form rather than showing an empty one.</td><td class="c">S</td><td>#6</td><td><span class="mono">ExpenseFormViewModelTest</span></td></tr>
 <tr><td class="id">FR-18</td><td>The month-to-date total is visible from every screen.</td><td class="c">S</td><td>#5</td><td><span class="mono">ExpensesViewModelTest</span></td></tr>
 <tr><td class="id">FR-19</td><td>The month-to-date total follows the calendar: it is not fixed to the month in which the app was launched.</td><td class="c">M</td><td>#5</td><td><span class="mono">ExpensesViewModelTest</span> — regression, see DEF-2</td></tr>
@@ -239,7 +240,7 @@ that holds the requirement, or states how else it is checked.</p>
 <tr><td>Recurring expenses</td><td>Candidate for 1.1.</td></tr>
 <tr><td>Multiple currencies</td><td>One user, one country. The symbol is a single constant if that changes.</td></tr>
 <tr><td>Bank or SMS import</td><td>Would require reading messages or a bank integration: a large privacy surface against a design principle of touching nothing.</td></tr>
-<tr><td>Undo for a deletion</td><td><strong>Gap, not a decision.</strong> Recorded as DEF-5 and scheduled.</td></tr>
+<tr><td>A deletion confirmation dialog</td><td><strong>Rejected in favour of undo.</strong> A dialog taxes every correct deletion to guard the rare wrong one. FR-16a instead lets the wrong one be taken back, which costs nothing when the deletion was intended.</td></tr>
 </tbody>
 </table>
 

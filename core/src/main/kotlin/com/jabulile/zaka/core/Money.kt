@@ -16,9 +16,9 @@ import java.util.Locale
 object Money {
     const val SYMBOL: String = "R"
 
-    fun string(value: Double): String = SYMBOL + format("#,##0.00").format(value)
+    fun string(value: Double): String = SYMBOL + exact.get().format(value)
 
-    fun rounded(value: Double): String = SYMBOL + format("#,##0").format(value)
+    fun rounded(value: Double): String = SYMBOL + whole.get().format(value)
 
     /**
      * Reads an amount typed on a keypad. Both `.` and `,` are taken as the
@@ -46,6 +46,17 @@ object Money {
 
         return "${digits.ifEmpty { "0" }}.${fraction.ifEmpty { "0" }}".toDoubleOrNull()
     }
+
+    /**
+     * One formatter per thread, not one per call.
+     *
+     * `DecimalFormat` is not thread safe, which is why these are not plain
+     * fields — but building one on every call meant an allocation for every
+     * row, every day heading, every legend entry, on every recomposition.
+     * A `ThreadLocal` gets both.
+     */
+    private val exact = ThreadLocal.withInitial { format("#,##0.00") }
+    private val whole = ThreadLocal.withInitial { format("#,##0") }
 
     private fun format(pattern: String) =
         DecimalFormat(pattern, DecimalFormatSymbols(Locale.US)).apply {
