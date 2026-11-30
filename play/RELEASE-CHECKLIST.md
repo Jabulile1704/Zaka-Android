@@ -95,17 +95,21 @@ run says "Signed with the upload key" and not the unsigned warning.
 
 ---
 
-## 5. Two graphics still to make
+## 5. Graphics — done
 
-Everything else for the listing is written and the screenshots are captured.
-These two are not:
+Every asset the listing needs is in `play/listing/`:
 
-| Asset | Size | Note |
+| Asset | Size | File |
 |---|---|---|
-| **App icon** | 512 × 512 PNG | The app ships adaptive vector drawables, which Play does not take. Export a flat 512 PNG of the rand coin from `tools/generate_icon.py`. |
-| **Feature graphic** | 1024 × 500 PNG/JPEG | Required for every listing. The banner at the top of your store page. |
+| App icon | 512 × 512 | `icon-512.png` |
+| Feature graphic | 1024 × 500 | `feature-graphic.png` |
+| Phone screenshots | 1080 × 2400 | `screenshots/01` … `05` |
 
-Ask and I will produce both.
+Regenerate the first two at any time with:
+
+```bash
+python3 tools/generate_play_graphics.py
+```
 
 ---
 
@@ -151,8 +155,8 @@ Then the 14 days start, and you wait.
 | Store listing copy | **Done** — `play/listing/store-listing.md` |
 | Data safety answers | **Done** — `play/data-safety.md` |
 | Five phone screenshots | **Done** — `play/listing/screenshots/` |
-| 512 icon and feature graphic | Not made — ask |
-| Developer account and $25 | **Yours** |
+| 512 icon and feature graphic | **Done** — `play/listing/` |
+| Developer account and $25 | **Done** — 30 November 2026 |
 | Identity verification | **Yours** |
 | Upload key and the four secrets | **Yours** |
 | GitHub Pages switched on | **Yours** — one toggle |
