@@ -31,8 +31,23 @@ class ZakaPreferences(context: Context) {
             preferences.edit().putString(KEY_BREAKDOWN_STYLE, value.raw).apply()
         }
 
+    /**
+     * Whether the first-run tutorial has been got through.
+     *
+     * Written with `commit` rather than `apply` on purpose: it is set as the
+     * tutorial closes, and a process death in the second after that would
+     * otherwise show the whole thing again to someone who has just finished
+     * it. One synchronous write, once in the life of an install.
+     */
+    var tutorialSeen: Boolean
+        get() = preferences.getBoolean(KEY_TUTORIAL_SEEN, false)
+        set(value) {
+            preferences.edit().putBoolean(KEY_TUTORIAL_SEEN, value).commit()
+        }
+
     private companion object {
         const val FILE_NAME = "zaka"
         const val KEY_BREAKDOWN_STYLE = "insights.breakdown.style"
+        const val KEY_TUTORIAL_SEEN = "tutorial.seen"
     }
 }

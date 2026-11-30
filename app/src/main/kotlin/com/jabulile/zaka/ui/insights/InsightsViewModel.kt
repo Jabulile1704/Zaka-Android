@@ -29,10 +29,25 @@ data class InsightsUiState(
     /** Spend per day *so far* in a month still running, per day otherwise. */
     val perDay: Double = 0.0,
     val slices: List<SpendSlice> = emptyList(),
+    /**
+     * What the month before this one came to. A rate is only meaningful
+     * against something, and "R462 a day" told nobody whether that was a
+     * good month or a bad one.
+     */
+    val previousTotal: Double = 0.0,
     val style: BreakdownStyle = BreakdownStyle.DONUT,
     val canGoForward: Boolean = false,
     val loaded: Boolean = false,
-)
+) {
+    /**
+     * The difference from last month, in rands. Null when last month was
+     * empty: there is no sensible comparison against nothing, and showing
+     * "100% more" for a first month would be a figure masquerading as
+     * information.
+     */
+    val changeFromPrevious: Double?
+        get() = if (previousTotal > 0.0) total - previousTotal else null
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InsightsViewModel(
@@ -61,13 +76,20 @@ class InsightsViewModel(
     val state: StateFlow<InsightsUiState> =
         combine(month, style) { month, style -> month to style }
             .flatMapLatest { (month, style) ->
-                expenses.observeMonthBreakdown(month).map { totals ->
+                // The previous month's total joins the same flatMapLatest for
+                // the reason the breakdown did: a separate flow would let the
+                // heading and the comparison disagree for a frame.
+                combine(
+                    expenses.observeMonthBreakdown(month),
+                    expenses.observeMonthTotal(month.minusMonths(1)),
+                ) { totals, previous -> totals to previous }.map { (totals, previous) ->
                     val total = totals.values.sum()
                     InsightsUiState(
                         month = month,
                         total = total,
                         perDay = total / daysCounted(month),
                         slices = SpendBreakdown.slices(totals),
+                        previousTotal = previous,
                         style = style,
                         canGoForward = month < YearMonth.now(clock),
                         loaded = true,
