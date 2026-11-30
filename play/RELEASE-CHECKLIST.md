@@ -24,6 +24,12 @@ actually opt in through the link you send — installing the app is not required
 but opting in is. Family, classmates and colleagues all count. A Google Group or
 an email list is the easiest way to manage them.
 
+The messages to send them are written and waiting in
+[`play/testing/tester-invite.md`](testing/tester-invite.md): a WhatsApp version,
+an email version, a day-3 reminder, the three feedback questions to ask around
+day 10, and a sheet for keeping count. Aim for fourteen people, not twelve, so
+that one or two going quiet does not drop you under the line.
+
 ---
 
 ## 2. Create the developer account
@@ -136,8 +142,14 @@ Then the 14 days start, and you wait.
 ## 7. After the 14 days
 
 1. Confirm the Console shows 12 testers opted in for 14 continuous days.
-2. **Apply for production access.** You will be asked what you tested and what
-   you learned from it — answer it properly, as it is read by a human.
+2. **Apply for production access.** Four free-text questions, read by a person.
+   Drafts for all four are in
+   [`play/testing/production-access-answers.md`](testing/production-access-answers.md),
+   with the parts only you can fill in marked. Question 3 — what feedback you
+   got and what you did about it — is the one that decides the application, and
+   it is why you should keep
+   [`play/testing/feedback-log.md`](testing/feedback-log.md) as the test runs
+   rather than trying to remember on day 14.
 3. On approval, promote the release to production.
 4. Expect review to take anything from a few hours to a few days for a first
    app.
@@ -161,4 +173,5 @@ Then the 14 days start, and you wait.
 | Upload key and the four secrets | **Yours** |
 | GitHub Pages switched on | **Yours** — one toggle |
 | Contact email on the listing | **Yours** — it is shown publicly |
-| 12 testers × 14 days | **Yours** |
+| 12 testers × 14 days | **Yours** — invites drafted in `play/testing/` |
+| Production access application | **Yours** — answers drafted in `play/testing/` |
