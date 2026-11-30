@@ -1,13 +1,19 @@
 package com.jabulile.zaka.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -182,23 +190,6 @@ fun ZakaApp(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbars) },
-        // Adding is an action, not a place. It sat in the tab bar because
-        // there were four slots and it was the fourth thing; a fifth tab for
-        // Budget made that impossible to keep pretending.
-        //
-        // Only on Expenses. A plus on the Cards tab that adds an *expense*
-        // reads as "add a card", and on Budget it competes with the button
-        // that adds a budget.
-        floatingActionButton = {
-            if (tab == ZakaTab.EXPENSES) {
-                FloatingActionButton(onClick = { adding = true }) {
-                    Icon(
-                        imageVector = ZakaIcons.Add,
-                        contentDescription = stringResource(R.string.add_expense),
-                    )
-                }
-            }
-        },
         bottomBar = {
             Column {
                 // Not on Expenses, which now states the month in its own
@@ -208,8 +199,19 @@ fun ZakaApp(
                 if (tab == ZakaTab.CARDS) {
                     MonthToDate(total = expensesState.monthTotal)
                 }
+                // Five slots, with Add in the middle.
+                //
+                // It is not a NavigationBarItem, because it is not a
+                // destination: nothing is ever "on" the Add tab, and drawing
+                // it as a tab meant it could show a selected state it could
+                // never actually hold. It is a button that happens to live in
+                // the bar, in the easiest place on the screen to reach with a
+                // thumb, which is what adding an expense deserves.
                 NavigationBar {
-                    ZakaTab.entries.forEach { candidate ->
+                    ZakaTab.entries.forEachIndexed { index, candidate ->
+                        if (index == ADD_SLOT) {
+                            AddButton(onClick = { adding = true })
+                        }
                         NavigationBarItem(
                             selected = tab == candidate,
                             onClick = { tab = candidate },
@@ -254,6 +256,55 @@ fun ZakaApp(
                 onAdd = { addingCard = true },
                 modifier = content,
                 onExport = cardsViewModel::export,
+            )
+        }
+    }
+}
+
+
+/**
+ * Where Add sits in the bar: after Expenses and Budget, before Insights and
+ * Cards, so it lands in the middle of five.
+ */
+private const val ADD_SLOT = 2
+
+/**
+ * The Add button, in the centre of the navigation bar.
+ *
+ * Given the same width as a tab so the row stays evenly divided, and the same
+ * height so nothing in the bar sits off the baseline, but drawn filled rather
+ * than as an icon and a label — it is the one thing down there that does
+ * something rather than going somewhere.
+ */
+@Composable
+private fun RowScope.AddButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.add_expense)
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            // A fixed height, not fillMaxHeight: inside the bar's Row that
+            // asked for every pixel going, which grew the bottom bar to the
+            // whole screen and left the list nothing to draw in.
+            .height(56.dp)
+            .clickable(
+                onClick = onClick,
+                role = Role.Button,
+                onClickLabel = label,
+            )
+            .clearAndSetSemantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 56.dp, height = 34.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = ZakaIcons.Add,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
             )
         }
     }
