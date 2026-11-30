@@ -88,12 +88,16 @@ already read:
 | `ZAKA_KEY_PASSWORD` | the key password |
 
 Until those exist the release workflow still runs and still produces a bundle —
-it is just unsigned, and Play will not accept it. **The v1.0.0 artefacts already
-on the releases page are unsigned for this reason.** Once the secrets are in
-place, re-run the release to get a signed bundle:
+it is just unsigned, and Play will not accept it. **Every release on the
+releases page so far is unsigned for this reason**, v1.1.0 included.
+
+Once the four secrets are in place, cut the next version rather than re-cutting
+an old one — the tag is checked against `versionName`, and a tag that has
+already been published is a tag somebody may have downloaded:
 
 ```bash
-git tag -d v1.0.0 && git push origin :refs/tags/v1.0.0 && git tag v1.0.0 && git push origin v1.0.0
+# bump versionName and versionCode in app/build.gradle.kts first
+git tag v1.1.1 && git push origin v1.1.1
 ```
 
 The signed `.aab` is then on the workflow run and the release page. Confirm the
@@ -162,7 +166,7 @@ Then the 14 days start, and you wait.
 |---|---|
 | App built, tested and run on a device | **Done** |
 | Release pipeline, tag-driven, version-checked | **Done** |
-| v1.0.0 tagged | **Done**, but unsigned |
+| v1.1.0 tagged | **Done**, but unsigned |
 | Privacy policy written | **Done** — `docs/privacy-policy.html` |
 | Store listing copy | **Done** — `play/listing/store-listing.md` |
 | Data safety answers | **Done** — `play/data-safety.md` |
