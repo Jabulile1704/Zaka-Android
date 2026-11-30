@@ -140,4 +140,13 @@
     <string name="tile_cards">Zaka cards</string>
     <string name="shortcut_cards_short">Cards</string>
     <string name="shortcut_cards_long">Show my loyalty cards</string>
+
+    <!-- The tutorial page that asks for quick access -->
+    <string name="tutorial_reach_heading">Reach your cards fast</string>
+    <string name="tutorial_reach_body">A double press of the power button belongs to the camera — Android keeps that one for itself. But Zaka can sit one swipe away instead.</string>
+    <string name="tutorial_tile_add">Add the Zaka tile</string>
+    <string name="tutorial_tile_added">Tile added</string>
+    <string name="tutorial_tile_manual">Pull down your Quick Settings, tap the pencil, and drag the Zaka tile in.</string>
+    <string name="tutorial_side_key">On a Samsung you can also set a double press of the side button to open Zaka: Settings › Advanced features › Side button › Double press › Open app.</string>
+    <string name="tutorial_side_key_open">Open settings</string>
 </resources>

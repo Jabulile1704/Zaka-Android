@@ -28,7 +28,7 @@ import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.ui.theme.color
 
 /** Which drawing a tutorial page shows. */
-enum class OnboardingArt { COIN, AMOUNT, DONUT, BARCODE, LOCK }
+enum class OnboardingArt { COIN, AMOUNT, DONUT, BARCODE, TILE, LOCK }
 
 /**
  * The illustrations for the tutorial.
@@ -44,6 +44,7 @@ internal fun OnboardingArtwork(art: OnboardingArt) {
         OnboardingArt.AMOUNT -> AmountArt()
         OnboardingArt.DONUT -> DonutArt()
         OnboardingArt.BARCODE -> BarcodeArt()
+        OnboardingArt.TILE -> TileArt()
         OnboardingArt.LOCK -> LockArt()
     }
 }
@@ -233,6 +234,50 @@ private fun LockArt() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             listOf("No account", "No internet permission", "No tracking").forEach {
                 Text(it, fontSize = 10.sp, color = Color(0xFF2E4F3E))
+            }
+        }
+    }
+}
+
+/** The shade, pulled down, with a Zaka tile sitting in it. */
+@Composable
+private fun TileArt() {
+    Column(
+        modifier = Modifier.padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            repeat(2) { slot ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (slot == 0) Color(0xFF8A5E12) else Color(0x33000000)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (slot == 0) {
+                        Text(
+                            "Zaka",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White,
+                        )
+                    }
+                }
+            }
+        }
+        repeat(2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                repeat(2) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0x22000000)),
+                    )
+                }
             }
         }
     }
