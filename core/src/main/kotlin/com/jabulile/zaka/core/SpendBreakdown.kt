@@ -2,7 +2,7 @@ package com.jabulile.zaka.core
 
 /**
  * One wedge of the month's spend. A null [category] is the merged remainder:
- * sixteen categories would be sixteen unreadable slices, so the small ones are
+ * eighteen categories would be eighteen unreadable slices, so the small ones are
  * added together.
  */
 data class SpendSlice(

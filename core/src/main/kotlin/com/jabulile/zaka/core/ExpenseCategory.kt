@@ -1,7 +1,7 @@
 package com.jabulile.zaka.core
 
 /**
- * The sixteen categories an expense can have.
+ * The eighteen categories an expense can have.
  *
  * [raw] is what the database stores, never the enum name, so renaming or
  * retiring a category cannot silently re-map rows that are already saved.
@@ -20,6 +20,7 @@ enum class ExpenseCategory(
     RENT("rent", "Rent", "home", "8D6E4A"),
     UTILITIES("utilities", "Utilities", "bolt", "F2A93B"),
     HEALTH("health", "Health", "medical_services", "D93A36"),
+    GYM("gym", "Gym", "fitness_center", "6F8F1E"),
     WIFI("wifi", "WiFi", "wifi", "2AAEC4"),
     SUBSCRIPTIONS("subscriptions", "Subscriptions", "autorenew", "7C4DD1"),
     SHOPPING("shopping", "Shopping", "shopping_bag", "D94F8A"),
@@ -28,7 +29,18 @@ enum class ExpenseCategory(
     TRAVELLING("travelling", "Travelling", "flight", "2A9C9C"),
     DATES("dates", "Dates", "favorite", "B3246B"),
     AIRTIME("airtime", "Airtime", "cell_tower", "0E8A6B"),
-    HAIRCUT("haircut", "Haircut", "content_cut", "D9A520"),
+    EDUCATION("education", "Education", "school", "4E6480"),
+
+    /**
+     * Was "Haircut", which only named what some people spend this on. The
+     * barber, the salon, the braids, the nails and the skincare are one kind
+     * of spending and now have one name for it.
+     *
+     * The stored value changed with the name. Rows written before this read
+     * "haircut" and are mapped below, so nothing already recorded moves to
+     * Others.
+     */
+    PERSONAL_CARE("personal_care", "Personal care", "spa", "D9A520"),
     OTHERS("other", "Others", "grid_view", "7A7A80"),
     ;
 
@@ -40,6 +52,7 @@ enum class ExpenseCategory(
             "food" to TAKEAWAYS,
             "bills" to ACCOUNTS,
             "fun" to OTHERS,
+            "haircut" to PERSONAL_CARE,
         )
 
         /** Reads a stored value. Anything unrecognised falls back to [OTHERS]. */

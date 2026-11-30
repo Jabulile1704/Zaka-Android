@@ -22,6 +22,28 @@ class ExpenseCategoryTest {
     }
 
     @Test
+    fun `an expense saved as a haircut is now personal care`() {
+        // The rename must not quietly move a year of real rows into Others.
+        assertEquals(ExpenseCategory.PERSONAL_CARE, ExpenseCategory.stored("haircut"))
+        assertEquals(ExpenseCategory.PERSONAL_CARE, ExpenseCategory.stored("personal_care"))
+    }
+
+    @Test
+    fun `the new categories are reachable and distinct`() {
+        assertEquals(ExpenseCategory.GYM, ExpenseCategory.stored("gym"))
+        assertEquals(ExpenseCategory.EDUCATION, ExpenseCategory.stored("education"))
+        assertEquals(18, ExpenseCategory.entries.size)
+    }
+
+    @Test
+    fun `no category colour is shared with another`() {
+        // Two categories the same colour is two slices of a donut nobody can
+        // tell apart, which is the whole point of the legend failing.
+        val colours = ExpenseCategory.entries.map { it.colorHex.uppercase() }
+        assertEquals(ExpenseCategory.entries.size, colours.toSet().size)
+    }
+
+    @Test
     fun `an unknown value falls back rather than crashing`() {
         assertEquals(ExpenseCategory.OTHERS, ExpenseCategory.stored("nonsense"))
         assertEquals(ExpenseCategory.OTHERS, ExpenseCategory.stored(""))

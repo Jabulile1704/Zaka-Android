@@ -262,7 +262,7 @@ of truth.</p>
 <tr><td>No automated visual coverage</td><td>DEF-12 and DEF-13 were both visual and both escaped 126 tests. Nothing stops the next one.</td><td>Manual passes each sprint, which is what caught these; screenshot tests if they ever earn their maintenance cost.</td></tr>
 <tr><td>Thin instrumented coverage</td><td>Two tests cover the camera permission path. Process death, the share sheet and the real media pipeline are still untested.</td><td>Widening the emulator job, which now exists and runs.</td></tr>
 <tr><td>No visual regression</td><td>A theme or layout change could break a screen with every test still green.</td><td>Screenshot tests, if they ever earn their maintenance cost.</td></tr>
-<tr><td>Font scaling at 200% unverified</td><td>The sixteen-chip category grid and the donut's centre label are the likely casualties.</td><td>Device check. Tracked as NFR-A11Y-5.</td></tr>
+<tr><td>Font scaling at 200% unverified</td><td>The eighteen-chip category grid and the donut's centre label are the likely casualties.</td><td>Device check. Tracked as NFR-A11Y-5.</td></tr>
 <tr><td>Chart legibility unverified</td><td>Two adjacent slices with close hues may be indistinguishable; the legend is what rescues it.</td><td>Device check.</td></tr>
 <tr><td>Performance unmeasured</td><td>NFR-PERF-1 and NFR-PERF-4 are assertions, not measurements.</td><td>Device run with a year of seeded data.</td></tr>
 <tr><td>Barcode scanning unverified</td><td>The encoder round-trips in a test; no till has read it.</td><td>A real card at a real counter.</td></tr>

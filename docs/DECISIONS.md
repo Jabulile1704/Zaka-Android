@@ -236,11 +236,11 @@ start destinations. Until then it would be ceremony.
 Compose stopped publishing new versions of the icon artifacts after 1.7.8, and
 Material Symbols are not shipped as a Compose library at all. The Compose BOM
 still manages `material-icons-extended`, so that frozen version is the
-sanctioned way to get the glyphs — and sixteen categories need sixteen
+sanctioned way to get the glyphs — and eighteen categories need eighteen
 distinguishable ones.
 
-The alternative was sixteen hand-written vector drawables, which on a machine
-that cannot render them would be sixteen guesses.
+The alternative was eighteen hand-written vector drawables, which on a machine
+that cannot render them would be eighteen guesses.
 
 `ZakaIcons` is the only file that names an icon, and
 `ExpenseCategory.iconName` in `:core` still records which Material Symbol each
@@ -309,10 +309,10 @@ Resetting also fixes the thing that would be worse than a leak: coming back to
 the Add tab and finding the expense you just saved sitting there, ready to be
 saved again.
 
-### Sixteen chips, two to a row, not a lazy grid
+### Eighteen chips, two to a row, not a lazy grid
 
 `LazyVerticalGrid` inside a vertically scrolling column is a nested-scroll
-fight, and sixteen chips are not worth laziness. `chunked(2)` with
+fight, and eighteen chips are not worth laziness. `chunked(2)` with
 `Modifier.weight(1f)` gives two equal chips per row and leaves room for the
 label next to the icon, which is what makes the grid readable without relying
 on the glyphs alone.

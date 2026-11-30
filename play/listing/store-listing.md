@@ -41,9 +41,9 @@ wallet full of loyalty cards.
 It does not ask you to sign up, and it cannot send your data anywhere.
 
 LOG AN EXPENSE IN SECONDS
-Open the app, type the amount, tap a category, save. Sixteen categories cover
+Open the app, type the amount, tap a category, save. Eighteen categories cover
 ordinary South African spending — groceries, transport, rent, airtime, WiFi,
-takeaways, haircut and the rest. A note is optional.
+takeaways, gym and the rest. A note is optional.
 
 Both a comma and a full stop work as the decimal point, because a keypad that
 argues with you about R45,50 is a keypad you stop using.

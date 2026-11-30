@@ -57,7 +57,7 @@ class SpendBreakdownTest {
             ExpenseCategory.GROCERIES to 4.0,
             ExpenseCategory.WIFI to 3.0,
             ExpenseCategory.AIRTIME to 2.0,
-            ExpenseCategory.HAIRCUT to 1.0,
+            ExpenseCategory.PERSONAL_CARE to 1.0,
         )
         val slices = SpendBreakdown.slices(totals, limit = 6)
 
@@ -75,7 +75,7 @@ class SpendBreakdownTest {
 
         val last = slices[5]
         assertTrue(last.isMerged)
-        assertEquals("airtime and haircut combined", 3.0, last.amount, DELTA)
+        assertEquals("airtime and personal care combined", 3.0, last.amount, DELTA)
         assertEquals(2, last.mergedCount)
         assertEquals("+2 more", last.label)
     }
@@ -89,7 +89,7 @@ class SpendBreakdownTest {
             ExpenseCategory.GROCERIES to 4.0,
             ExpenseCategory.WIFI to 3.0,
             ExpenseCategory.AIRTIME to 2.0,
-            ExpenseCategory.HAIRCUT to 1.0,
+            ExpenseCategory.PERSONAL_CARE to 1.0,
             ExpenseCategory.DATES to 10.0,
         )
         val expected = totals.values.sum()

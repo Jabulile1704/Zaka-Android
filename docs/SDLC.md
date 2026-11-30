@@ -47,7 +47,7 @@ That is a direct response to the iOS retrospective, which found that the
 category rework would have been cheaper with a schema sketch.
 
 **Visual design is inherited and then deliberately diverged from.** The
-information architecture — four screens, sixteen categories, a month-to-date
+information architecture — four screens, eighteen categories, a month-to-date
 total always in view — carries over unchanged. The surface does not:
 [#11](../../issues/11).
 
