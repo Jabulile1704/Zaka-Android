@@ -65,4 +65,43 @@
 
     <string name="expense_deleted">Expense deleted</string>
     <string name="undo">Undo</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Know where it went</string>
+    <string name="splash_description">Zaka is starting</string>
+
+    <!-- First-run tutorial -->
+    <string name="tutorial_skip">Skip</string>
+    <string name="tutorial_back">Back</string>
+    <string name="tutorial_next">Next</string>
+    <string name="tutorial_start">Start using Zaka</string>
+    <string name="tutorial_progress">%1$d of %2$d</string>
+    <string name="tutorial_shown_once">Shown once, on the first launch only</string>
+
+    <string name="tutorial_welcome_heading">Welcome to Zaka</string>
+    <string name="tutorial_welcome_body">A place to put what you spend, so the end of the month stops being a surprise. Five screens and you are done.</string>
+
+    <string name="tutorial_log_heading">Log it in four taps</string>
+    <string name="tutorial_log_body">Amount, category, save. Type a comma or a full stop for the cents — Zaka understands both, because your keypad only offers one.</string>
+
+    <string name="tutorial_insights_heading">See where it went</string>
+    <string name="tutorial_insights_body">Every month broken down by category, with last month beside it, so a bad week is obvious while you can still do something about it.</string>
+
+    <string name="tutorial_cards_heading">Carry your cards here</string>
+    <string name="tutorial_cards_body">Scan a loyalty card once and show its barcode at the till. Your wallet gets lighter and you stop losing the points.</string>
+
+    <string name="tutorial_private_heading">It never leaves your phone</string>
+    <string name="tutorial_private_body">No sign up, no servers, and the app has no internet permission at all — so it could not send your spending anywhere even if it wanted to.</string>
+
+    <!-- The month header on the expenses list -->
+    <string name="per_day_rate">%1$s a day</string>
+    <string name="month_change_up">%1$d%% on last month</string>
+    <string name="month_change_down">%1$d%% less than last month</string>
+    <string name="month_trend_description">Spending over the last %1$d months</string>
+    <string name="filter_all">All</string>
+    <string name="filter_this_week">This week</string>
+    <string name="filter_this_month">This month</string>
+    <string name="filter_nothing">Nothing logged in this stretch.</string>
+    <string name="insights_more_than_last">%1$s more than last month</string>
+    <string name="insights_less_than_last">%1$s less than last month</string>
 </resources>

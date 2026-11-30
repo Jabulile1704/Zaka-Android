@@ -169,7 +169,13 @@ fun ZakaApp(
         snackbarHost = { SnackbarHost(snackbars) },
         bottomBar = {
             Column {
-                MonthToDate(total = expensesState.monthTotal)
+                // Not on Expenses, which now states the month in its own
+                // header, and not on Insights, whose whole job is to state it.
+                // Printing the same figure twice on one screen taught the eye
+                // to skip both.
+                if (tab == ZakaTab.ADD || tab == ZakaTab.CARDS) {
+                    MonthToDate(total = expensesState.monthTotal)
+                }
                 NavigationBar {
                     ZakaTab.entries.forEach { candidate ->
                         NavigationBarItem(
@@ -193,6 +199,7 @@ fun ZakaApp(
                 onDelete = expensesViewModel::delete,
                 modifier = content,
                 onExport = expensesViewModel::export,
+                onFilter = expensesViewModel::filterBy,
             )
 
             ZakaTab.ADD -> AddExpense(

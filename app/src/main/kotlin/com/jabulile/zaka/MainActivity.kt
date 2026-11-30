@@ -4,15 +4,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.jabulile.zaka.ui.ZakaApp
+import com.jabulile.zaka.ui.onboarding.OnboardingScreen
+import com.jabulile.zaka.ui.splash.SplashScreen
 import com.jabulile.zaka.ui.theme.ZakaTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Before super.onCreate, as the platform requires. The splash leaves
-        // as soon as the first frame is drawn: the store is local and opens
-        // instantly, so holding it any longer would be theatre.
+        // Before super.onCreate, as the platform requires. The window splash
+        // exists only to stop a white flash between the launcher and the first
+        // frame; it leaves immediately and hands over to our own splash, which
+        // is the one with the animation and the chime. The platform's cannot
+        // carry sound.
         installSplashScreen()
 
         super.onCreate(savedInstanceState)
@@ -22,11 +31,30 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ZakaTheme {
-                ZakaApp(
-                    expenses = zaka.expenses,
-                    cards = zaka.cards,
-                    preferences = zaka.preferences,
-                )
+                // rememberSaveable, so neither of these plays again on a
+                // rotation or after process death. The splash is for a cold
+                // start; the tutorial is for a first run.
+                var splashDone by rememberSaveable { mutableStateOf(false) }
+                var tutorialDone by rememberSaveable {
+                    mutableStateOf(zaka.preferences.tutorialSeen)
+                }
+
+                when {
+                    !splashDone -> SplashScreen(onFinished = { splashDone = true })
+
+                    !tutorialDone -> OnboardingScreen(
+                        onFinished = {
+                            zaka.preferences.tutorialSeen = true
+                            tutorialDone = true
+                        },
+                    )
+
+                    else -> ZakaApp(
+                        expenses = zaka.expenses,
+                        cards = zaka.cards,
+                        preferences = zaka.preferences,
+                    )
+                }
             }
         }
     }

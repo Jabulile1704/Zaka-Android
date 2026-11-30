@@ -95,6 +95,92 @@ class ExpensesViewModelTest {
     }
 
     @Test
+    fun `the filter narrows what is shown without touching what is exported`() = runTest {
+        val today = LocalDate.now(clock)
+        val old = today.minusDays(20).atStartOfDay(zone).toInstant()
+        val recent = today.minusDays(2).atStartOfDay(zone).toInstant()
+        repository.save(Expense(amount = 100.0, category = ExpenseCategory.RENT, date = old))
+        repository.save(Expense(amount = 40.0, category = ExpenseCategory.WIFI, date = recent))
+
+        val all = viewModel.state.filter { it.days.size == 2 }.first()
+        assertEquals("unfiltered to begin with", 2, all.visibleDays.size)
+
+        viewModel.filterBy(ExpenseFilter.THIS_WEEK)
+
+        val week = viewModel.state.filter { it.filter == ExpenseFilter.THIS_WEEK }.first()
+        assertEquals("only the recent day is shown", 1, week.visibleDays.size)
+        assertEquals(40.0, week.visibleDays.single().total, 1e-9)
+        assertEquals(
+            "but an export still writes everything",
+            2,
+            week.days.size,
+        )
+    }
+
+    @Test
+    fun `the daily rate divides by the days elapsed, not the days in the month`() = runTest {
+        // The tenth, so a month-length divisor would be three times wrong.
+        clock.now = LocalDate.of(2026, 11, 10).atTime(9, 0).atZone(zone).toInstant()
+        viewModel = ExpensesViewModel(repository, zone, clock)
+        repository.save(
+            Expense(
+                amount = 1000.0,
+                category = ExpenseCategory.RENT,
+                date = LocalDate.of(2026, 11, 3).atStartOfDay(zone).toInstant(),
+            ),
+        )
+
+        val state = viewModel.state.filter { it.monthTotal > 0 }.first()
+
+        assertEquals(100.0, state.perDay, 1e-9)
+    }
+
+    @Test
+    fun `a month with nothing before it offers no comparison`() = runTest {
+        clock.now = LocalDate.of(2026, 11, 10).atTime(9, 0).atZone(zone).toInstant()
+        viewModel = ExpensesViewModel(repository, zone, clock)
+        repository.save(
+            Expense(
+                amount = 500.0,
+                category = ExpenseCategory.RENT,
+                date = LocalDate.of(2026, 11, 3).atStartOfDay(zone).toInstant(),
+            ),
+        )
+
+        val state = viewModel.state.filter { it.monthTotal > 0 }.first()
+
+        assertNull("no last month means no percentage, not zero", state.monthChange)
+        assertEquals("six months of context, mostly empty", 6, state.recentMonths.size)
+        assertEquals(500.0, state.recentMonths.last(), 1e-9)
+    }
+
+    @Test
+    fun `this month is compared with last`() = runTest {
+        clock.now = LocalDate.of(2026, 11, 10).atTime(9, 0).atZone(zone).toInstant()
+        viewModel = ExpensesViewModel(repository, zone, clock)
+        repository.save(
+            Expense(
+                amount = 200.0,
+                category = ExpenseCategory.RENT,
+                date = LocalDate.of(2026, 10, 3).atStartOfDay(zone).toInstant(),
+            ),
+        )
+        repository.save(
+            Expense(
+                amount = 300.0,
+                category = ExpenseCategory.RENT,
+                date = LocalDate.of(2026, 11, 3).atStartOfDay(zone).toInstant(),
+            ),
+        )
+
+        val state = viewModel.state.filter { it.monthTotal > 0 && it.previousMonthTotal > 0 }.first()
+
+        assertEquals(300.0, state.monthTotal, 1e-9)
+        assertEquals(200.0, state.previousMonthTotal, 1e-9)
+        assertEquals("half as much again", 0.5, state.monthChange!!, 1e-9)
+    }
+
+    @Test
     fun `a deleted expense can be put back exactly as it was`() = runTest {
         val when_ = Instant.parse("2026-11-20T10:00:00Z")
         val id = repository.save(

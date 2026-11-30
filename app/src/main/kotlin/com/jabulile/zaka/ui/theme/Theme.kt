@@ -15,13 +15,19 @@ import androidx.compose.ui.platform.LocalContext
  * The iOS app is built on glass that refracts what is behind it; Android has
  * no such material and faking it is the clearest sign of a port. So the
  * information architecture carries over and the surface does not: expressive
- * colour, shape and motion, and the wallpaper's own palette where the device
- * offers one.
+ * colour, shape and motion.
+ *
+ * Dynamic colour is off by default, which is a deliberate reversal. Letting
+ * the wallpaper choose is the Material default and it is usually right, but
+ * this app's mark is a rand coin and its whole identity is that brass. On a
+ * device with a blue wallpaper every chip, button and selected tab came out
+ * lavender and nothing on screen agreed with the icon. [dynamicColor] remains
+ * a parameter so a caller can ask for it, and previews and tests can pin it.
  */
 @Composable
 fun ZakaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current

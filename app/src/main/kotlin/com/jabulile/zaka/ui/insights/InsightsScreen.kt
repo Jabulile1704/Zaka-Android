@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.Money
+import kotlin.math.abs
 import com.jabulile.zaka.core.SpendBreakdown
 import com.jabulile.zaka.core.SpendSlice
 import com.jabulile.zaka.data.BreakdownStyle
@@ -81,7 +82,11 @@ fun InsightsScreen(
             onNext = onNext,
         )
 
-        Totals(total = state.total, perDay = state.perDay)
+        Totals(
+            total = state.total,
+            perDay = state.perDay,
+            change = state.changeFromPrevious,
+        )
 
         if (state.loaded && state.slices.isEmpty()) {
             Text(
@@ -140,15 +145,31 @@ private fun MonthStepper(
 }
 
 @Composable
-private fun Totals(total: Double, perDay: Double, modifier: Modifier = Modifier) {
+private fun Totals(
+    total: Double,
+    perDay: Double,
+    change: Double?,
+    modifier: Modifier = Modifier,
+) {
     val totalLabel = stringResource(R.string.insights_total)
     val perDayLabel = stringResource(R.string.insights_per_day)
+    // Null when the previous month was empty, which is not the same as no
+    // change and must not be drawn as one.
+    val changeLabel = change?.let {
+        stringResource(
+            if (it >= 0) R.string.insights_more_than_last else R.string.insights_less_than_last,
+            Money.rounded(abs(it)),
+        )
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics {
-                contentDescription =
-                    "$totalLabel ${Money.string(total)}, $perDayLabel ${Money.string(perDay)}"
+                contentDescription = buildString {
+                    append("$totalLabel ${Money.string(total)}")
+                    append(", $perDayLabel ${Money.string(perDay)}")
+                    changeLabel?.let { append(", $it") }
+                }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -162,6 +183,13 @@ private fun Totals(total: Double, perDay: Double, modifier: Modifier = Modifier)
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (changeLabel != null) {
+            Text(
+                text = changeLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -8,6 +8,8 @@ import com.jabulile.zaka.core.SpendBreakdown
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -41,6 +43,22 @@ class ExpenseRepository(
 
     fun observeMonthBreakdown(month: YearMonth): Flow<Map<ExpenseCategory, Double>> =
         observeMonth(month).map { SpendBreakdown.totals(it) }
+
+    /**
+     * Totals for several months at once, in the order asked for.
+     *
+     * One flow rather than a handful the caller has to stitch together: the
+     * header wants this month, last month and the four before it to draw a
+     * trend, and combining six flows at the call site would put that plumbing
+     * in a view model where it would be copied the next time something needs
+     * it. Empty in, empty out.
+     */
+    fun observeMonthTotals(months: List<YearMonth>): Flow<List<Double>> =
+        if (months.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            combine(months.map { observeMonthTotal(it) }) { totals -> totals.toList() }
+        }
 
     suspend fun find(id: Long): Expense? = dao.find(id)?.toDomain()
 

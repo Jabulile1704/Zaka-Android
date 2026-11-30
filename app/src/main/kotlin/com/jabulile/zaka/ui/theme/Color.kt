@@ -5,12 +5,14 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /*
- * Zaka's own palette, used when the device has no dynamic colour to offer.
+ * Zaka's palette. Since dynamic colour was switched off by default, this is
+ * what every device shows, not a fallback for the ones too old to theme.
  *
- * The app's mark is a two-tone rand coin, so primary is its brass and
- * secondary its nickel; tertiary is the green that reads as money here. The
+ * The app's mark is a rand coin, so primary is its brass, with a warm sand
+ * for secondary and the green that reads as money here for tertiary. The
  * surfaces are warm rather than neutral grey, which keeps a screen full of
- * numbers from looking like a spreadsheet.
+ * numbers from looking like a spreadsheet, and every accent sits on the same
+ * side of the colour wheel as the icon.
  */
 
 private val Brass40 = Color(0xFF7A5A12)
@@ -19,11 +21,20 @@ private val Brass80 = Color(0xFFF0C04E)
 private val Brass90 = Color(0xFFFFDF9C)
 private val Brass20 = Color(0xFF3F2E00)
 
-private val Nickel40 = Color(0xFF5A5E63)
-private val Nickel30 = Color(0xFF434750)
-private val Nickel80 = Color(0xFFC2C7CE)
-private val Nickel90 = Color(0xFFDEE2E8)
-private val Nickel20 = Color(0xFF2C3036)
+/*
+ * Secondary was the coin's nickel, which was true to the mark and wrong on
+ * screen. Material fills a selected chip and the navigation bar's indicator
+ * from secondaryContainer, so the two most visible pieces of state in the app
+ * came out cool grey-blue while everything around them was brass — exactly
+ * the mismatch that turning dynamic colour off was meant to end. It is a warm
+ * sand now: still a step away from primary, so selection reads as selection,
+ * but on the same side of the colour wheel as the coin.
+ */
+private val Sand40 = Color(0xFF7A6136)
+private val Sand30 = Color(0xFF5D4824)
+private val Sand80 = Color(0xFFE8C98E)
+private val Sand90 = Color(0xFFF5E2BC)
+private val Sand20 = Color(0xFF42310F)
 
 private val Green40 = Color(0xFF10684F)
 private val Green30 = Color(0xFF00513B)
@@ -37,10 +48,10 @@ internal val ZakaLightColors = lightColorScheme(
     primaryContainer = Brass90,
     onPrimaryContainer = Brass30,
     inversePrimary = Brass80,
-    secondary = Nickel40,
+    secondary = Sand40,
     onSecondary = Color.White,
-    secondaryContainer = Nickel90,
-    onSecondaryContainer = Nickel30,
+    secondaryContainer = Sand90,
+    onSecondaryContainer = Sand30,
     tertiary = Green40,
     onTertiary = Color.White,
     tertiaryContainer = Green90,
@@ -71,10 +82,10 @@ internal val ZakaDarkColors = darkColorScheme(
     primaryContainer = Brass30,
     onPrimaryContainer = Brass90,
     inversePrimary = Brass40,
-    secondary = Nickel80,
-    onSecondary = Nickel20,
-    secondaryContainer = Nickel30,
-    onSecondaryContainer = Nickel90,
+    secondary = Sand80,
+    onSecondary = Sand20,
+    secondaryContainer = Sand30,
+    onSecondaryContainer = Sand90,
     tertiary = Green80,
     onTertiary = Green20,
     tertiaryContainer = Green30,

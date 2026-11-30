@@ -29,9 +29,42 @@ import kotlinx.coroutines.launch
  * [days] arrives already bucketed and already totalled, and [today] comes with
  * it so a day heading never has to ask the clock during composition.
  */
+/**
+ * Which slice of the list is on screen.
+ *
+ * Filtering happens over days that are already grouped and already totalled,
+ * so switching one of these costs a list copy rather than a query. The day
+ * totals stay the day's real total: a filter narrows which days are shown,
+ * it does not change what a day came to.
+ */
+enum class ExpenseFilter {
+    ALL,
+    THIS_WEEK,
+    THIS_MONTH,
+    ;
+
+    fun applyTo(days: List<DayGroup>, today: LocalDate): List<DayGroup> = when (this) {
+        ALL -> days
+        // Seven days back including today, not "since Monday": on a Tuesday
+        // the second reading leaves you comparing one day against someone
+        // else's seven.
+        THIS_WEEK -> days.filter { !it.day.isBefore(today.minusDays(6)) }
+        THIS_MONTH -> days.filter { YearMonth.from(it.day) == YearMonth.from(today) }
+    }
+}
+
 data class ExpensesUiState(
+    /** Everything, whatever the filter. This is what an export writes. */
     val days: List<DayGroup> = emptyList(),
+    val filter: ExpenseFilter = ExpenseFilter.ALL,
     val monthTotal: Double = 0.0,
+    /** Last month's total, for the comparison beside this month's. */
+    val previousMonthTotal: Double = 0.0,
+    /**
+     * The last six months' totals, oldest first, this month last. Six bars of
+     * context for the price of one query.
+     */
+    val recentMonths: List<Double> = emptyList(),
     /**
      * Required rather than defaulted to `LocalDate.now()`: a default would
      * read the system zone while everything else here reads the injected
@@ -43,7 +76,41 @@ data class ExpensesUiState(
     val export: CsvFile? = null,
     /** The expense just deleted, while undoing it is still offered. */
     val undoable: Expense? = null,
-)
+) {
+    /**
+     * What the list draws: [days] narrowed by [filter].
+     *
+     * Derived rather than stored. It was a second constructor field at first,
+     * and the accessibility tests caught that immediately: anything building
+     * this state without remembering to filter the list itself got an empty
+     * screen. Two fields that must agree are a bug waiting for the one place
+     * that forgets.
+     */
+    val visibleDays: List<DayGroup>
+        get() = filter.applyTo(days, today)
+
+    /**
+     * Spent per day so far this month.
+     *
+     * Divided by the days elapsed, not the days in the month: on the third of
+     * the month, dividing by thirty-one would flatter you into thinking you
+     * were spending a tenth of what you are.
+     */
+    val perDay: Double
+        get() = if (today.dayOfMonth > 0) monthTotal / today.dayOfMonth else 0.0
+
+    /**
+     * How this month compares with last, as a fraction. Null when there is
+     * nothing to compare against, which is every first month of an install
+     * and is not the same as "no change".
+     */
+    val monthChange: Double?
+        get() = if (previousMonthTotal > 0.0) {
+            (monthTotal - previousMonthTotal) / previousMonthTotal
+        } else {
+            null
+        }
+}
 
 class ExpensesViewModel(
     private val expenses: ExpenseRepository,
@@ -63,20 +130,30 @@ class ExpensesViewModel(
      */
     private val pending = MutableStateFlow<CsvFile?>(null)
     private val undoable = MutableStateFlow<Expense?>(null)
+    private val filter = MutableStateFlow(ExpenseFilter.ALL)
 
     val state: StateFlow<ExpensesUiState> =
         flow {
             val today = LocalDate.now(clock)
+            val thisMonth = YearMonth.from(today)
+            // Oldest first, this month last, so the bars read left to right.
+            val months = (MONTHS_OF_CONTEXT - 1 downTo 0)
+                .map { thisMonth.minusMonths(it.toLong()) }
+
             emitAll(
                 combine(
                     expenses.observeDays(),
-                    expenses.observeMonthTotal(YearMonth.from(today)),
+                    expenses.observeMonthTotals(months),
                     pending,
                     undoable,
-                ) { days, monthTotal, export, undoable ->
+                    filter,
+                ) { days, totals, export, undoable, filter ->
                     ExpensesUiState(
                         days = days,
-                        monthTotal = monthTotal,
+                        filter = filter,
+                        monthTotal = totals.lastOrNull() ?: 0.0,
+                        previousMonthTotal = totals.getOrElse(totals.size - 2) { 0.0 },
+                        recentMonths = totals,
                         today = today,
                         loaded = true,
                         export = export,
@@ -118,6 +195,10 @@ class ExpensesViewModel(
         undoable.value = null
     }
 
+    fun filterBy(choice: ExpenseFilter) {
+        filter.value = choice
+    }
+
     /**
      * Everything logged, as CSV. Built from the state the screen already
      * holds rather than from a second query: the list is the whole table.
@@ -134,6 +215,9 @@ class ExpensesViewModel(
     companion object {
         /** Long enough to survive a rotation without re-querying. */
         private const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /** This month and the five before it: enough to see a shape. */
+        private const val MONTHS_OF_CONTEXT = 6
 
         fun factory(expenses: ExpenseRepository): ViewModelProvider.Factory = viewModelFactory {
             initializer { ExpensesViewModel(expenses) }
