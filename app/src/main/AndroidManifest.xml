@@ -48,6 +48,27 @@
         </activity>
 
         <!--
+          A Quick Settings tile that opens the cards.
+
+          The power button cannot be claimed by an app — a double press is a
+          system gesture wired to the camera, and KEYCODE_POWER never reaches
+          an application — so this is the fastest route Android actually
+          offers: one swipe from anywhere, including the lock screen, and one
+          tap. The user drags the tile in once; nothing can put it there for
+          them, and an app that could would be a worse thing to have.
+        -->
+        <service
+            android:name=".ui.cards.CardsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_shortcut_cards"
+            android:label="@string/tile_cards"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!--
           Exports leave as a content URI with a one-shot read grant, never as
           a path and never as raw text. Not exported, so nothing can reach it
           without being handed the URI.

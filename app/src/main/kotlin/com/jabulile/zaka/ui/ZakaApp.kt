@@ -92,8 +92,20 @@ fun ZakaApp(
     budgets: BudgetRepository,
     preferences: ZakaPreferences,
     modifier: Modifier = Modifier,
+    /** A tab asked for from outside: the tile, or the launcher shortcut. */
+    openTab: ZakaTab? = null,
+    onTabOpened: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(ZakaTab.EXPENSES) }
+
+    // Honoured once and then cleared, so going to another tab by hand is not
+    // undone the next time anything recomposes.
+    LaunchedEffect(openTab) {
+        if (openTab != null) {
+            tab = openTab
+            onTabOpened()
+        }
+    }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var cardShown by rememberSaveable { mutableStateOf<Long?>(null) }

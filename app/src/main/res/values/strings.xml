@@ -135,4 +135,9 @@
     <string name="budget_cancel">Cancel</string>
     <string name="budget_remove">Remove</string>
     <string name="budget_pick_category">Which category?</string>
+
+    <!-- Getting to a card quickly -->
+    <string name="tile_cards">Zaka cards</string>
+    <string name="shortcut_cards_short">Cards</string>
+    <string name="shortcut_cards_long">Show my loyalty cards</string>
 </resources>
