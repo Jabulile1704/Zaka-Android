@@ -30,12 +30,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jabulile.zaka.R
+import com.jabulile.zaka.ui.cards.CardsQuickAccess
 
 /** One page of the tutorial. */
 private data class Page(
@@ -50,6 +53,8 @@ private data class Page(
     val bodyRes: Int,
     val tint: Color,
     val art: OnboardingArt,
+    /** Set on the one page that asks the user to turn something on. */
+    val offersQuickAccess: Boolean = false,
 )
 
 private val Pages = listOf(
@@ -57,6 +62,13 @@ private val Pages = listOf(
     Page(R.string.tutorial_log_heading, R.string.tutorial_log_body, Color(0xFFF2E8D4), OnboardingArt.AMOUNT),
     Page(R.string.tutorial_insights_heading, R.string.tutorial_insights_body, Color(0xFFDCEBE2), OnboardingArt.DONUT),
     Page(R.string.tutorial_cards_heading, R.string.tutorial_cards_body, Color(0xFFF4E6DC), OnboardingArt.BARCODE),
+    Page(
+        R.string.tutorial_reach_heading,
+        R.string.tutorial_reach_body,
+        Color(0xFFE8E4F4),
+        OnboardingArt.TILE,
+        offersQuickAccess = true,
+    ),
     Page(R.string.tutorial_private_heading, R.string.tutorial_private_body, Color(0xFFDDEBE3), OnboardingArt.LOCK),
 )
 
@@ -145,6 +157,11 @@ fun OnboardingScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
+
+                    if (current.offersQuickAccess) {
+                        Spacer(Modifier.height(18.dp))
+                        QuickAccessOffer()
+                    }
                 }
             }
 
@@ -215,6 +232,67 @@ fun OnboardingScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The one place in the tutorial that asks for something.
+ *
+ * It asks rather than assumes: the tile goes in through the system's own
+ * dialog, which the user can refuse, and the side-key instructions only
+ * appear on phones where that key can actually be reassigned. A tutorial
+ * that told a Pixel owner to remap their power button would be worse than
+ * saying nothing.
+ */
+@Composable
+private fun QuickAccessOffer(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var tileAdded by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (CardsQuickAccess.canRequestTile) {
+            Button(
+                onClick = {
+                    CardsQuickAccess.requestTile(context) { added -> tileAdded = added }
+                },
+                enabled = !tileAdded,
+                modifier = Modifier.height(48.dp),
+            ) {
+                Text(
+                    stringResource(
+                        if (tileAdded) R.string.tutorial_tile_added else R.string.tutorial_tile_add,
+                    ),
+                )
+            }
+        } else {
+            // No request API before Android 13, so the only honest offer is
+            // telling someone where the control is.
+            Text(
+                text = stringResource(R.string.tutorial_tile_manual),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        if (CardsQuickAccess.sideKeyIsRemappable) {
+            Text(
+                text = stringResource(R.string.tutorial_side_key),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            OutlinedButton(
+                onClick = { CardsQuickAccess.openSettings(context) },
+                modifier = Modifier.height(44.dp),
+            ) {
+                Text(stringResource(R.string.tutorial_side_key_open))
             }
         }
     }
