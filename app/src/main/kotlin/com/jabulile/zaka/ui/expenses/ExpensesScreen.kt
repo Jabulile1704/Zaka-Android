@@ -27,6 +27,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -313,7 +314,34 @@ private fun ExpenseRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val swipe = rememberSwipeToDismissBoxState()
+    // The delete happens here, in confirmValueChange, and the box is then told
+    // *not* to settle into the dismissed state.
+    //
+    // Letting it settle was a real defect. A LazyColumn keys these rows by
+    // expense id and this state is saved against that key, so an expense put
+    // back by undo — with its original id, which is the whole point of undo —
+    // came back with the box still holding itself open, fired this again on
+    // its first frame and deleted itself a second time. Undo looked like it
+    // did nothing at all.
+    //
+    // The row leaves the screen because the list no longer contains it, which
+    // is the only thing that should ever remove it.
+    //
+    // Guarded so it can only fire once for this row: because the box is told
+    // not to settle, it springs back, and a second flick before the list has
+    // caught up would otherwise ask for the same expense twice. The guard is
+    // a plain `remember`, so a row that leaves the list and comes back gets a
+    // fresh one and can be deleted again.
+    val alreadyAsked = remember(expense.id) { mutableStateOf(false) }
+    val swipe = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart && !alreadyAsked.value) {
+                alreadyAsked.value = true
+                onDelete()
+            }
+            false
+        },
+    )
     val deleteLabel = stringResource(R.string.expense_delete_action)
 
     // Remembered, not rebuilt: a new action on every recomposition
@@ -330,9 +358,6 @@ private fun ExpenseRow(
         // too easy to lose an expense to.
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
-        onDismiss = { direction ->
-            if (direction == SwipeToDismissBoxValue.EndToStart) onDelete()
-        },
         backgroundContent = { DeleteBackground() },
     ) {
         ListItem(
