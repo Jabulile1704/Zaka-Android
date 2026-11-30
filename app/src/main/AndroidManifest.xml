@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
       Asked for only when the scanner is opened, and never required: typing a
@@ -7,6 +8,18 @@
       still be able to install this.
     -->
     <uses-permission android:name="android.permission.CAMERA" />
+
+    <!--
+      androidx.media3, which arrives transitively under camera-view, asks for
+      ACCESS_NETWORK_STATE for its streaming players. This app has no network
+      code at all and never asks whether the device is online, so the
+      permission is removed rather than shipped unused: "Zaka cannot reach the
+      network" should be something a reader can verify from the manifest, not
+      something they have to take on trust.
+    -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
     <uses-feature
         android:name="android.hardware.camera.any"
         android:required="false" />

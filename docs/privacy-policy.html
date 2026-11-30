@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zaka — Privacy Policy</title>
+<style>
+  :root {
+    --ink: #1b1b1f;
+    --muted: #5a5a63;
+    --rule: #d9d9e0;
+    --paper: #fdfcff;
+    --accent: #4a51c4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e5e1e9;
+      --muted: #a8a4ae;
+      --rule: #3a3a43;
+      --paper: #131318;
+      --accent: #b6bbff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 17px/1.65 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    padding: 48px 16px 96px;
+  }
+  main { max-width: 42rem; margin: 0 auto; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .25rem; letter-spacing: -.02em; }
+  h2 {
+    font-size: 1.15rem; margin: 2.5rem 0 .75rem;
+    padding-top: 1.25rem; border-top: 1px solid var(--rule);
+  }
+  .sub { color: var(--muted); margin: 0 0 2rem; }
+  .lede {
+    font-size: 1.2rem; line-height: 1.5;
+    border-left: 3px solid var(--accent);
+    padding-left: 1rem; margin: 0 0 1rem;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+  footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Privacy Policy</h1>
+<p class="sub">Zaka for Android · version 1.0.0 · 30 November 2026</p>
+
+<p class="lede">Zaka does not collect your data, because Zaka cannot send your
+data anywhere. The app has no network access of any kind.</p>
+
+<p>This is not a promise about how carefully data is handled after it is
+gathered. It is a statement about what the software is able to do. Everything
+below follows from that.</p>
+
+<h2>What the app stores</h2>
+
+<p>Zaka keeps the expenses and loyalty cards you enter in a database inside its
+own private storage on your device. Android gives each app a sandbox that other
+apps cannot read. Nothing in that database is copied, synchronised, backed up to
+a server, or transmitted.</p>
+
+<table>
+<thead><tr><th>What you enter</th><th>Where it goes</th></tr></thead>
+<tbody>
+<tr><td>Expense amounts, dates, categories and notes</td><td>The app's private database on your device.</td></tr>
+<tr><td>Loyalty card names and numbers</td><td>The app's private database on your device.</td></tr>
+<tr><td>Your choice of chart style</td><td>The app's private preferences on your device.</td></tr>
+</tbody>
+</table>
+
+<h2>What the app sends</h2>
+
+<p>Nothing. Zaka declares exactly one Android permission:</p>
+
+<table>
+<thead><tr><th>Permission</th><th>Why</th></tr></thead>
+<tbody>
+<tr>
+  <td><code>CAMERA</code></td>
+  <td>To read a barcode when you choose to scan a loyalty card instead of typing
+  its number. It is requested at the moment you open the scanner, never at
+  launch, and the app works fully without it.</td>
+</tr>
+</tbody>
+</table>
+
+<p>There is no <code>INTERNET</code> permission. An Android app without it cannot
+open a network connection — not to the developer, not to an analytics service,
+not to anywhere. There is no analytics library, no crash reporter, no
+advertising identifier and no tracking of any kind in this app. A permission for
+network state that arrived unused inside a third-party library was deliberately
+removed, so that the list above is the whole list.</p>
+
+<h2>The camera</h2>
+
+<p>While the scanner is open, camera frames are examined in memory to find a
+barcode and are discarded immediately. No photograph is taken, no image is
+written to storage, and nothing from the camera leaves the device. Closing the
+scanner stops the camera.</p>
+
+<h2>When data leaves the app</h2>
+
+<p>Two things you can do will hand data to software other than Zaka. Both happen
+only when you ask for them, and in both cases you choose the destination:</p>
+
+<ul>
+<li><strong>Export as CSV.</strong> Zaka hands the file to Android's share sheet.
+Where it goes next — your email, a notes app, your own storage — is your choice,
+and the app is not told what you picked.</li>
+<li><strong>Showing a barcode.</strong> The code drawn on screen is the number you
+entered. A till scanner reads it the same way it reads the physical card.</li>
+</ul>
+
+<p>Your device's own backup settings are also outside the app's control. If you
+have Android backup switched on, the operating system may include app data in
+your Google account backup. That is a setting on your device, not a feature of
+Zaka, and you can change it in Android's settings.</p>
+
+<h2>Children</h2>
+
+<p>Zaka is a personal expense tracker. It is not directed at children, and since
+it collects nothing, it collects nothing from children either.</p>
+
+<h2>Your rights over your data</h2>
+
+<p>There is no account to close and no copy of your data held by anyone else, so
+there is nothing to request from us and nothing for us to delete. Your data is on
+your device and under your control: deleting an expense removes it from the
+database, and uninstalling Zaka removes the database with it. Exporting as CSV
+gives you a portable copy at any time.</p>
+
+<h2>Changes to this policy</h2>
+
+<p>If a future version of Zaka ever gains network access, this policy will be
+updated before that version is published, and the change will be described here
+rather than quietly made. The version of the app a policy applies to is named at
+the top of the page.</p>
+
+<h2>Contact</h2>
+
+<p>Questions about this policy, or about the app, can be raised as an issue on
+the project's public repository:
+<a href="https://github.com/Jabulile1704/Zaka-Android/issues">github.com/Jabulile1704/Zaka-Android/issues</a>.</p>
+
+<p>A contact email address is also required by Google Play and is shown on the
+app's store listing.</p>
+
+<footer>
+Zaka for Android is open source. Every claim on this page can be checked against
+the code at
+<a href="https://github.com/Jabulile1704/Zaka-Android">github.com/Jabulile1704/Zaka-Android</a>
+— the permission list is in <code>app/src/main/AndroidManifest.xml</code>.
+</footer>
+
+</main>
+</body>
+</html>
