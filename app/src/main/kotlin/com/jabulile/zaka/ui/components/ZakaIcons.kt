@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -27,6 +26,9 @@ import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingBasket
 import androidx.compose.material.icons.filled.TakeoutDining
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.jabulile.zaka.core.ExpenseCategory
@@ -59,6 +61,7 @@ object ZakaIcons {
         ExpenseCategory.RENT -> Icons.Filled.Home
         ExpenseCategory.UTILITIES -> Icons.Filled.Bolt
         ExpenseCategory.HEALTH -> Icons.Filled.MedicalServices
+        ExpenseCategory.GYM -> Icons.Filled.FitnessCenter
         ExpenseCategory.WIFI -> Icons.Filled.Wifi
         ExpenseCategory.SUBSCRIPTIONS -> Icons.Filled.Autorenew
         ExpenseCategory.SHOPPING -> Icons.Filled.ShoppingBag
@@ -67,7 +70,8 @@ object ZakaIcons {
         ExpenseCategory.TRAVELLING -> Icons.Filled.Flight
         ExpenseCategory.DATES -> Icons.Filled.Favorite
         ExpenseCategory.AIRTIME -> Icons.Filled.CellTower
-        ExpenseCategory.HAIRCUT -> Icons.Filled.ContentCut
+        ExpenseCategory.EDUCATION -> Icons.Filled.School
+        ExpenseCategory.PERSONAL_CARE -> Icons.Filled.Spa
         ExpenseCategory.OTHERS -> Icons.Filled.GridView
     }
 }

@@ -216,7 +216,7 @@ private fun CategoryGrid(
     onChoose: (ExpenseCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Two per row, rather than a lazy grid: sixteen chips do not need laziness,
+    // Two per row, rather than a lazy grid: eighteen chips do not need laziness,
     // and a lazy grid inside a scrolling column is a fight not worth having.
     Column(
         modifier = modifier.fillMaxWidth(),
