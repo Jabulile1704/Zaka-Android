@@ -94,6 +94,17 @@ tasks.register("printVersionName") {
     doLast { println(version) }
 }
 
+
+/**
+ * Room writes the schema of every version to app/schemas, and those files are
+ * committed. Without them a migration is only asserted to be correct by the
+ * person who wrote it; with them Room checks the migrated database against the
+ * schema it is supposed to produce and fails the build when they differ.
+ */
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":core"))
 

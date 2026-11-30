@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
                     else -> ZakaApp(
                         expenses = zaka.expenses,
                         cards = zaka.cards,
+                        budgets = zaka.budgets,
                         preferences = zaka.preferences,
                     )
                 }

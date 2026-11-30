@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -72,7 +73,12 @@ fun ExpensesScreen(
         return
     }
 
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        // Room for the floating button, so the last expense of the month is
+        // not the one permanently hidden behind it.
+        contentPadding = PaddingValues(bottom = 88.dp),
+    ) {
         item(key = "header") { MonthHeader(state = state) }
         item(key = "filters") {
             FilterRow(selected = state.filter, onFilter = onFilter)

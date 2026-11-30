@@ -44,4 +44,16 @@ class MoneyTest {
     private companion object {
         const val DELTA = 1e-9
     }
+
+    @Test
+    fun `a formatted amount can be read back, grouping and all`() {
+        // The budget dialogs pre-fill their field with a formatted amount and
+        // parse whatever comes back out. "R18,000" must survive that round
+        // trip: if the grouping comma were taken for a decimal point it would
+        // quietly become eighteen rand.
+        for (amount in listOf(18_000.0, 1_234.0, 6_500.0, 45.50, 1_000_000.0)) {
+            val shown = Money.rounded(amount).removePrefix(Money.SYMBOL)
+            assertEquals(shown, amount, Money.parse(shown)!!, 0.5)
+        }
+    }
 }

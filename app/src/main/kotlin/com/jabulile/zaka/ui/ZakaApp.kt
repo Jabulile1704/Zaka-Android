@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,12 +38,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.Money
+import com.jabulile.zaka.data.BudgetRepository
 import com.jabulile.zaka.data.ExpenseRepository
 import com.jabulile.zaka.data.LoyaltyCardRepository
 import com.jabulile.zaka.data.ZakaPreferences
 import com.jabulile.zaka.ui.components.MoneyText
 import com.jabulile.zaka.ui.components.ShareCsvWhenRequested
 import com.jabulile.zaka.ui.components.ZakaIcons
+import com.jabulile.zaka.ui.budget.BudgetScreen
+import com.jabulile.zaka.ui.budget.BudgetViewModel
 import com.jabulile.zaka.ui.expenses.ExpensesScreen
 import com.jabulile.zaka.ui.expenses.ExpensesViewModel
 import com.jabulile.zaka.ui.form.ExpenseFormScreen
@@ -68,7 +72,7 @@ import com.jabulile.zaka.ui.insights.InsightsViewModel
  */
 enum class ZakaTab(val labelRes: Int, val icon: ImageVector) {
     EXPENSES(R.string.tab_expenses, ZakaIcons.Expenses),
-    ADD(R.string.tab_add, ZakaIcons.Add),
+    BUDGET(R.string.tab_budget, ZakaIcons.Budget),
     INSIGHTS(R.string.tab_insights, ZakaIcons.Insights),
     CARDS(R.string.tab_cards, ZakaIcons.Cards),
 }
@@ -77,11 +81,13 @@ enum class ZakaTab(val labelRes: Int, val icon: ImageVector) {
 fun ZakaApp(
     expenses: ExpenseRepository,
     cards: LoyaltyCardRepository,
+    budgets: BudgetRepository,
     preferences: ZakaPreferences,
     modifier: Modifier = Modifier,
 ) {
     var tab by rememberSaveable { mutableStateOf(ZakaTab.EXPENSES) }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var cardShown by rememberSaveable { mutableStateOf<Long?>(null) }
     var cardEdited by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingCard by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +120,15 @@ fun ZakaApp(
                 modifier = Modifier.padding(insets),
             )
         }
+        return
+    }
+
+    if (adding) {
+        AddExpense(
+            expenses = expenses,
+            onDone = { adding = false },
+            modifier = modifier,
+        )
         return
     }
 
@@ -167,13 +182,30 @@ fun ZakaApp(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbars) },
+        // Adding is an action, not a place. It sat in the tab bar because
+        // there were four slots and it was the fourth thing; a fifth tab for
+        // Budget made that impossible to keep pretending.
+        //
+        // Only on Expenses. A plus on the Cards tab that adds an *expense*
+        // reads as "add a card", and on Budget it competes with the button
+        // that adds a budget.
+        floatingActionButton = {
+            if (tab == ZakaTab.EXPENSES) {
+                FloatingActionButton(onClick = { adding = true }) {
+                    Icon(
+                        imageVector = ZakaIcons.Add,
+                        contentDescription = stringResource(R.string.add_expense),
+                    )
+                }
+            }
+        },
         bottomBar = {
             Column {
                 // Not on Expenses, which now states the month in its own
                 // header, and not on Insights, whose whole job is to state it.
                 // Printing the same figure twice on one screen taught the eye
                 // to skip both.
-                if (tab == ZakaTab.ADD || tab == ZakaTab.CARDS) {
+                if (tab == ZakaTab.CARDS) {
                     MonthToDate(total = expensesState.monthTotal)
                 }
                 NavigationBar {
@@ -202,9 +234,10 @@ fun ZakaApp(
                 onFilter = expensesViewModel::filterBy,
             )
 
-            ZakaTab.ADD -> AddExpense(
+            ZakaTab.BUDGET -> Budget(
+                budgets = budgets,
                 expenses = expenses,
-                onSaved = { tab = ZakaTab.EXPENSES },
+                preferences = preferences,
                 modifier = content,
             )
 
@@ -248,7 +281,7 @@ private fun Insights(
 @Composable
 private fun AddExpense(
     expenses: ExpenseRepository,
-    onSaved: () -> Unit,
+    onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val form: ExpenseFormViewModel =
@@ -260,18 +293,41 @@ private fun AddExpense(
             // Blank the form before leaving, so coming back to the tab is not
             // the last expense waiting to be saved again.
             form.reset()
-            onSaved()
+            onDone()
         }
     }
+    BackHandler(onBack = onDone)
 
-    ExpenseFormScreen(
+    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+        ExpenseFormScreen(
+            state = state,
+            onAmountChange = form::amountChanged,
+            onCategoryChange = form::categoryChosen,
+            onDateChange = form::dateChosen,
+            onNoteChange = form::noteChanged,
+            onSave = form::save,
+            onDelete = form::delete,
+            modifier = Modifier.padding(insets),
+        )
+    }
+}
+
+@Composable
+private fun Budget(
+    budgets: BudgetRepository,
+    expenses: ExpenseRepository,
+    preferences: ZakaPreferences,
+    modifier: Modifier = Modifier,
+) {
+    val model: BudgetViewModel =
+        viewModel(factory = BudgetViewModel.factory(budgets, expenses, preferences))
+    val state by model.state.collectAsStateWithLifecycle()
+
+    BudgetScreen(
         state = state,
-        onAmountChange = form::amountChanged,
-        onCategoryChange = form::categoryChosen,
-        onDateChange = form::dateChosen,
-        onNoteChange = form::noteChanged,
-        onSave = form::save,
-        onDelete = form::delete,
+        onSetIncome = model::setIncome,
+        onSetBudget = model::setBudget,
+        onRemoveBudget = model::removeBudget,
         modifier = modifier,
     )
 }

@@ -45,9 +45,23 @@ class ZakaPreferences(context: Context) {
             preferences.edit().putBoolean(KEY_TUTORIAL_SEEN, value).commit()
         }
 
+    /**
+     * What comes in each month, or zero when it has not been said.
+     *
+     * Kept as text rather than a float: `SharedPreferences` has no double, and
+     * rounding somebody's salary to the nearest float is the kind of detail
+     * that produces a headline figure one rand out and no way to explain it.
+     */
+    var monthlyIncome: Double
+        get() = preferences.getString(KEY_MONTHLY_INCOME, null)?.toDoubleOrNull() ?: 0.0
+        set(value) {
+            preferences.edit().putString(KEY_MONTHLY_INCOME, value.toString()).apply()
+        }
+
     private companion object {
         const val FILE_NAME = "zaka"
         const val KEY_BREAKDOWN_STYLE = "insights.breakdown.style"
         const val KEY_TUTORIAL_SEEN = "tutorial.seen"
+        const val KEY_MONTHLY_INCOME = "budget.income"
     }
 }
