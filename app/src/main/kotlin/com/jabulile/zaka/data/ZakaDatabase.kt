@@ -4,25 +4,28 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * The whole of Zaka's storage: one SQLite file on the device, no account and
  * no network.
  *
- * `exportSchema` is off at version 1. A schema JSON is only worth having once
- * there is a migration to validate against it, and an exported schema that
- * nobody has committed is worse than none at all. Turn it on, through the Room
- * Gradle plugin, with the first migration.
+ * Schema export is on as of version 2, which is what the first migration was
+ * always going to be the moment for: a migration is only trustworthy if there
+ * is a committed schema for Room to validate it against.
  */
 @Database(
-    entities = [ExpenseEntity::class, LoyaltyCardEntity::class],
-    version = 1,
-    exportSchema = false,
+    entities = [ExpenseEntity::class, LoyaltyCardEntity::class, BudgetEntity::class],
+    version = 2,
+    exportSchema = true,
 )
 abstract class ZakaDatabase : RoomDatabase() {
     abstract fun expenses(): ExpenseDao
 
     abstract fun cards(): LoyaltyCardDao
+
+    abstract fun budgets(): BudgetDao
 
     companion object {
         private const val FILE_NAME = "zaka.db"
@@ -40,6 +43,22 @@ abstract class ZakaDatabase : RoomDatabase() {
                 context.applicationContext,
                 ZakaDatabase::class.java,
                 FILE_NAME,
-            ).build()
+            ).addMigrations(MIGRATION_1_2).build()
+
+        /**
+         * Budgets arrive. Nothing already stored is touched: this adds a
+         * table and reads none of the two that were here, so anybody
+         * upgrading keeps every expense and every card.
+         */
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(connection: SupportSQLiteDatabase) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budgets` (" +
+                        "`category` TEXT NOT NULL, " +
+                        "`amount` REAL NOT NULL, " +
+                        "PRIMARY KEY(`category`))",
+                )
+            }
+        }
     }
 }

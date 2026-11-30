@@ -109,3 +109,14 @@ internal val ZakaDarkColors = darkColorScheme(
     outlineVariant = Color(0xFF4C4639),
     scrim = Color.Black,
 )
+
+/**
+ * Amber, for a budget that is nearly gone.
+ *
+ * Material's colour scheme has no warning role, and the obvious stand-in —
+ * tertiary — is the green that reads as money in this app. A bar that turned
+ * green at the moment the budget ran out was saying "fine" at the one point
+ * where it should be saying "careful".
+ */
+internal val ZakaWarningLight = Color(0xFFB06A1E)
+internal val ZakaWarningDark = Color(0xFFE8A54A)

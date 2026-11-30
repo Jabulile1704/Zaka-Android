@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingBasket
 import androidx.compose.material.icons.filled.TakeoutDining
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Wifi
@@ -43,6 +44,7 @@ import com.jabulile.zaka.core.ExpenseCategory
 object ZakaIcons {
     val Expenses: ImageVector = Icons.Filled.Receipt
     val Add: ImageVector = Icons.Filled.Add
+    val Budget: ImageVector = Icons.Filled.Savings
     val Insights: ImageVector = Icons.Filled.PieChart
     val Cards: ImageVector = Icons.Filled.CardMembership
 

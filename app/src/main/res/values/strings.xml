@@ -104,4 +104,40 @@
     <string name="filter_nothing">Nothing logged in this stretch.</string>
     <string name="insights_more_than_last">%1$s more than last month</string>
     <string name="insights_less_than_last">%1$s less than last month</string>
+
+    <!-- Budget -->
+    <string name="tab_budget">Budget</string>
+    <string name="add_expense">Add an expense</string>
+    <string name="budget_set_income">Set income</string>
+    <string name="budget_edit_income">Edit income</string>
+    <string name="budget_no_income">Tell Zaka what comes in each month and this screen will tell you what is left of it.</string>
+    <string name="budget_left_of">left of %1$s for the month</string>
+    <string name="budget_over_income">over the %1$s you said comes in</string>
+    <string name="budget_spent">%1$s spent</string>
+    <plurals name="budget_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="budget_your_budgets">Your budgets</string>
+    <string name="budget_of_categories">%1$d of %2$d categories</string>
+    <string name="budget_left">%1$s left</string>
+    <string name="budget_over_by">%1$s over</string>
+    <string name="budget_of">%1$s of %2$s</string>
+    <string name="budget_row_description">%1$s, %2$s spent of %3$s, %4$s</string>
+    <string name="budget_add_another">Budget another category</string>
+    <string name="budget_empty_title">No budgets yet</string>
+    <string name="budget_empty_body">Pick a category and give it a monthly limit. Rent and groceries are the usual places to start.</string>
+    <string name="budget_income_title">Monthly income</string>
+    <string name="budget_income_help">What you expect to come in each month. Used only on this screen, and only on your phone.</string>
+    <string name="budget_amount_help">What this category is allowed each month. It carries forward until you change it.</string>
+    <string name="budget_amount_label">Amount</string>
+    <string name="budget_save">Save</string>
+    <string name="budget_cancel">Cancel</string>
+    <string name="budget_remove">Remove</string>
+    <string name="budget_pick_category">Which category?</string>
+
+    <!-- Getting to a card quickly -->
+    <string name="tile_cards">Zaka cards</string>
+    <string name="shortcut_cards_short">Cards</string>
+    <string name="shortcut_cards_long">Show my loyalty cards</string>
 </resources>
