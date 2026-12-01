@@ -105,7 +105,8 @@ sizes.
 | App icon | 512 × 512 PNG, 32-bit | **Done** — `icon-512.png` |
 | Feature graphic | 1024 × 500 PNG or JPEG | **Done** — `feature-graphic.png` |
 | Phone screenshots | 2–8, min 320 px, max 3840 px, 16:9 or 9:16 | **Done** — five at 1080 × 1920 in `play/listing/screenshots/` |
-| Tablet screenshots | Optional | Not supplied. Only affects tablet-store placement. |
+| 7-inch tablet screenshots | Up to 8, min 320 px, max 3840 px, 16:9 or 9:16 | **Done** — five at 1080 × 1920 in `play/listing/screenshots-7in/` |
+| 10-inch tablet screenshots | Up to 8, min 1080 px, max 7680 px, 16:9 or 9:16 | **Done** — five at 1440 × 2560 in `play/listing/screenshots-10in/` |
 
 The five screenshots, in the order they should be uploaded:
 
@@ -120,6 +121,32 @@ The five screenshots, in the order they should be uploaded:
 Captured on a Pixel emulator running the real debug build against seeded data,
 at exactly 1080 × 1920 — 9:16, which is what Play asks for. A 20:9 phone screen
 is 1080 × 2400 and Play rejects it.
+
+### The tablet sets
+
+The same five screens, captured again at two tablet widths. The file names match
+the phone set, so the upload order is the same in all three slots.
+
+| Set | Pixels | Density | Layout width | Folder |
+|---|---|---|---|---|
+| 7-inch | **1080 × 1920** | 280 dpi | 617 dp | `screenshots-7in/` |
+| 10-inch | **1440 × 2560** | 280 dpi | 823 dp | `screenshots-10in/` |
+
+Both are 9:16 exactly. The 10-inch set has to clear a 1080 px floor on *each*
+side, which 1080 × 1920 would only just meet on the short edge, so it is shot at
+1440 × 2560 instead.
+
+These are the real layout at those widths, not the phone pictures stretched. Zaka
+has no separate tablet layout yet: the lists and the nav bar simply grow wider,
+which is why the cards and budget screens show more empty space below the content
+than the phone ones do. That is what a tablet owner would actually see, and a
+screenshot that promised a two-pane layout the app does not have would be worse
+than an honest empty half.
+
+Reproducing them: set `wm size` and `wm density` on the emulator, install the
+debug build, and walk the tabs. The clock is pinned to 30 November 2026 for the
+capture and reverted immediately afterwards — November is the month with seeded
+data in it.
 
 No mock-ups and no retouching: what is in the picture is what the app does. The
 data is invented and the clock was pinned to the end of November, for the same
