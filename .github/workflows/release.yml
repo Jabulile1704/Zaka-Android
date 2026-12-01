@@ -87,13 +87,34 @@ jobs:
 
       # Notes come from the merged pull requests since the last tag, which is
       # why every change goes through one.
+      #
+      # Create the release the first time, update it every time after. A
+      # re-run is not an error case: the first v1.1.0 run built an unsigned
+      # bundle because its secrets were set while it was already going, and
+      # the re-run that fixed that went red here, on `gh release create`,
+      # after the build had succeeded and signed correctly. A step that
+      # fails when asked to do what it has already done turns a green build
+      # into a red run and tells you nothing about the artefacts.
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "Zaka $GITHUB_REF_NAME" \
-            --generate-notes \
-            app/build/outputs/bundle/release/*.aab \
+          artefacts=(
+            app/build/outputs/bundle/release/*.aab
             app/build/outputs/apk/release/*.apk
+          )
+
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME exists; replacing its artefacts."
+            # --clobber so a re-run replaces the files rather than refusing.
+            # Without it an unsigned artefact from an earlier attempt would
+            # sit on the release next to the signed one, which is how you
+            # hand someone the wrong file.
+            gh release upload "$GITHUB_REF_NAME" "${artefacts[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Zaka $GITHUB_REF_NAME" \
+              --generate-notes \
+              "${artefacts[@]}"
+          fi
