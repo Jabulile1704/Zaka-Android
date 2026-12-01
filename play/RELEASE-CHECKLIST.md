@@ -49,12 +49,14 @@ The policy is written and sits at `docs/privacy-policy.html`. Play requires it
 at a public URL, and GitHub Pages serves it free from this repository.
 
 1. Repository **Settings → Pages**.
-2. **Source:** Deploy from a branch. **Branch:** `main`, **folder:** `/docs`.
+2. **Source:** Deploy from a branch. **Branch:** `main`, **folder:** `/ (root)`.
+   Leave **Custom domain** empty — the github.io address needs none, and
+   setting one changes the URL Play has on file.
 3. Save, and wait a minute or two.
 4. Confirm it loads:
 
 ```
-https://jabulile1704.github.io/Zaka-Android/privacy-policy.html
+https://jabulile1704.github.io/Zaka-Android/docs/privacy-policy.html
 ```
 
 That is the URL to paste into the Play Console. Check it in a browser before you
