@@ -94,7 +94,7 @@ sizes.
 | Tags | Budgeting, Personal finance, Expense tracker |
 | Contact email | **You must supply this.** Play shows it publicly on the listing, so use an address you are willing to publish. |
 | Website | `https://github.com/Jabulile1704/Zaka-Android` |
-| Privacy policy URL | `https://jabulile1704.github.io/Zaka-Android/privacy-policy.html` — live only once you enable GitHub Pages; see the release checklist. |
+| Privacy policy URL | `https://jabulile1704.github.io/Zaka-Android/docs/privacy-policy.html` — live. |
 
 ---
 
