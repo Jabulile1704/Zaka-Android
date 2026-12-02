@@ -104,6 +104,7 @@ sizes.
 |---|---|---|
 | App icon | 512 × 512 PNG, 32-bit | **Done** — `icon-512.png` |
 | Feature graphic | 1024 × 500 PNG or JPEG | **Done** — `feature-graphic.png` |
+| Horizontal banner | 800 × 200, not a Play requirement | **Done** — `banner-800x200.png`, for anywhere wanting a 4:1 lockup |
 | Phone screenshots | 2–8, min 320 px, max 3840 px, 16:9 or 9:16 | **Done** — five at 1080 × 1920 in `play/listing/screenshots/` |
 | 7-inch tablet screenshots | Up to 8, min 320 px, max 3840 px, 16:9 or 9:16 | **Done** — five at 1080 × 1920 in `play/listing/screenshots-7in/` |
 | 10-inch tablet screenshots | Up to 8, min 1080 px, max 7680 px, 16:9 or 9:16 | **Done** — five at 1440 × 2560 in `play/listing/screenshots-10in/` |
