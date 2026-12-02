@@ -4,13 +4,15 @@ Draws the two bitmaps the Play Console demands and the app itself does not use.
 
 Google Play will not take the adaptive vector drawables the launcher uses, so
 the store needs a flat 512x512 icon, and every listing needs a 1024x500 feature
-graphic. Both are generated here from the same coin as the launcher icon —
+graphic. The 800x200 banner is not a Play requirement — it is a horizontal
+lockup for anywhere that wants one. Both are generated here from the same coin as the launcher icon —
 `generate_icon.py` is imported rather than copied, so there is exactly one
 definition of the mark and changing it there changes it everywhere.
 
     python3 tools/generate_play_graphics.py
 
-Writes play/listing/icon-512.png and play/listing/feature-graphic.png.
+Writes play/listing/icon-512.png, play/listing/feature-graphic.png and
+play/listing/banner-800x200.png.
 
 Rasterising needs Google Chrome, which is already how the documents in
 documents/ are rendered. Override with CHROME=/path/to/binary.
@@ -103,6 +105,46 @@ FEATURE_HTML = f"""<!doctype html>
   </div>
 </body></html>"""
 
+# --- the 800x200 banner ---------------------------------------------------
+#
+# A wide, short strip for places that want a horizontal lockup rather than a
+# square: 4:1 leaves no room for a stacked arrangement, so the coin sits left
+# and the words run beside it. The three claims fit on one line here and are
+# the whole pitch, so they stay.
+
+BANNER_HTML = f"""<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  @page {{ size: 800px 200px; margin: 0 }}
+  * {{ margin: 0; padding: 0; box-sizing: border-box }}
+  html, body {{ width: 800px; height: 200px; overflow: hidden }}
+  body {{
+    background: {coin.BACKGROUND};
+    display: flex; align-items: center; gap: 30px;
+    padding: 0 44px;
+    font-family: -apple-system, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+    color: #2A2016;
+  }}
+  body::before {{
+    content: ""; position: fixed; left: 0; top: 0; bottom: 0; width: 10px;
+    background: linear-gradient(180deg, {coin.BRASS} 0%, {coin.BRASS_DARK} 55%, {coin.NICKEL_DARK} 100%);
+  }}
+  .coin {{ flex: 0 0 146px; height: 146px }}
+  h1 {{ font-size: 76px; line-height: .92; letter-spacing: -.045em; font-weight: 700 }}
+  p.tag {{ margin-top: 9px; font-size: 25px; font-weight: 400; color: #5C4A33; white-space: nowrap }}
+  p.note {{
+    margin-top: 11px; font-size: 16px; font-weight: 600; letter-spacing: .085em;
+    text-transform: uppercase; color: {coin.BRASS_DARK}; white-space: nowrap;
+  }}
+</style></head>
+<body>
+  <svg class="coin" viewBox="0 0 108 108">{coin.ART}</svg>
+  <div>
+    <h1>Zaka</h1>
+    <p class="tag">Know where it went</p>
+    <p class="note">No account &middot; No internet &middot; No tracking</p>
+  </div>
+</body></html>"""
+
 ICON_HTML = f"""<!doctype html>
 <html><head><meta charset="utf-8"><style>
   @page {{ size: 512px 512px; margin: 0 }}
@@ -150,6 +192,7 @@ def main() -> None:
     print("Generating the Play Store graphics:")
     shoot(ICON_HTML, os.path.join(OUT, "icon-512.png"), 512, 512)
     shoot(FEATURE_HTML, os.path.join(OUT, "feature-graphic.png"), 1024, 500)
+    shoot(BANNER_HTML, os.path.join(OUT, "banner-800x200.png"), 800, 200)
 
 
 if __name__ == "__main__":
