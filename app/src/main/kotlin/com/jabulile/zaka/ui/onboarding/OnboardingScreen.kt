@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,8 +61,12 @@ import com.jabulile.zaka.ui.theme.WarmOrbs
 import com.jabulile.zaka.ui.theme.ZakaBackdrop
 
 private val Brand = Color(0xFF7A5A12)
-private val Ink = Color(0xFF1D1B16)
-private val Muted = Color(0xFF4C4639)
+// Read from the theme, not fixed, so the text stays readable on the dark
+// backdrop the dark theme draws.
+private val Ink: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface
+private val Muted: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 private enum class Art { LOG, INSIGHTS, BUDGET, CARDS }
 

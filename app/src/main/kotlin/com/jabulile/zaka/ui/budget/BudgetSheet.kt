@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.core.Money
+import java.util.Locale
 import com.jabulile.zaka.ui.form.AmountEntry
 import com.jabulile.zaka.ui.form.CategoryPills
 import com.jabulile.zaka.ui.form.FieldLabel
@@ -53,7 +54,11 @@ fun BudgetSheet(
     val current = editing?.let { c -> state.summary.lines.firstOrNull { it.category == c }?.budget } ?: 0.0
     // Blank rather than "0.00" when there is nothing yet, so typing starts clean.
     var text by rememberSaveable {
-        mutableStateOf(if (current > 0.0) Money.rounded(current).removePrefix(Money.SYMBOL) else "")
+        mutableStateOf(
+            // Exact, cents included and no grouping: the rounded figure would
+            // have saved a changed budget when nothing was changed.
+            if (current > 0.0) String.format(Locale.ROOT, "%.2f", current).removeSuffix(".00") else "",
+        )
     }
     val choices = if (editing != null) listOf(editing) else state.unbudgeted
     var chosen by rememberSaveable { mutableStateOf(editing ?: choices.firstOrNull()) }

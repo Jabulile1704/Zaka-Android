@@ -472,7 +472,12 @@ private fun AddExpense(
             onDone()
         }
     }
-    BackHandler(onBack = onDone)
+    // Back closes the sheet the same way X does, draft cleared, so the next
+    // + always opens a blank form.
+    BackHandler {
+        form.reset()
+        onDone()
+    }
 
     ZakaFormSheet(
         title = stringResource(R.string.form_new_expense),

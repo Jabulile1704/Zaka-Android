@@ -42,7 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
@@ -388,18 +388,20 @@ fun Modifier.outerShadow(
     color: Color,
     blur: Dp,
     offsetY: Dp,
-): Modifier = drawBehind {
-    if (blur.value <= 0f) return@drawBehind
+): Modifier = drawWithCache {
+    // Built once per size, not on every frame: a list of glass rows would
+    // otherwise allocate a path and a paint per row per frame while scrolling.
     val outline = shape.createOutline(size, layoutDirection, this)
     val path = Path().apply { addOutline(outline) }
-    clipPath(path, clipOp = ClipOp.Difference) {
-        drawIntoCanvas { canvas ->
-            val paint = android.graphics.Paint().apply {
-                isAntiAlias = true
-                this.color = color.toArgb()
-                setShadowLayer(blur.toPx() / 2f, 0f, offsetY.toPx(), color.toArgb())
-            }
-            canvas.nativeCanvas.drawPath(path.asAndroidPath(), paint)
+    val paint = android.graphics.Paint().apply {
+        isAntiAlias = true
+        this.color = color.toArgb()
+        setShadowLayer(blur.toPx() / 2f, 0f, offsetY.toPx(), color.toArgb())
+    }
+    onDrawBehind {
+        if (blur.value <= 0f) return@onDrawBehind
+        clipPath(path, clipOp = ClipOp.Difference) {
+            drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(path.asAndroidPath(), paint) }
         }
     }
 }
