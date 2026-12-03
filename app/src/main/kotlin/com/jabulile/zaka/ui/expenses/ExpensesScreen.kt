@@ -261,7 +261,13 @@ private fun FilterRow(
     var open by remember { mutableStateOf(false) }
     val filterLabel = stringResource(R.string.filter_button)
     val current = stringResource(selected.labelRes())
-    Box(modifier = modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        contentAlignment = Alignment.TopEnd,
+    ) {
+        Box {
         GlassSurface(
             modifier = Modifier
                 .clip(CircleShape)
@@ -316,6 +322,7 @@ private fun FilterRow(
                     },
                 )
             }
+        }
         }
     }
 }
