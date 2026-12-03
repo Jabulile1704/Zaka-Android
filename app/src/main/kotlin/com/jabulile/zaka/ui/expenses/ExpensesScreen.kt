@@ -1,5 +1,10 @@
 package com.jabulile.zaka.ui.expenses
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.CircleShape
+import com.jabulile.zaka.ui.components.LineIcons
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -18,7 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -239,25 +248,74 @@ private fun IncomeBar(state: ExpensesUiState, modifier: Modifier = Modifier) {
 /** Where the bar turns amber: four fifths of the income gone. */
 private const val NEARLY_GONE = 0.8f
 
+/**
+ * One Filter button in place of three chips. It says which filter is on, and
+ * tapping it opens the choices; the list underneath gets the row back.
+ */
 @Composable
 private fun FilterRow(
     selected: ExpenseFilter,
     onFilter: (ExpenseFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ExpenseFilter.entries.forEach { choice ->
-            FilterChip(
-                selected = choice == selected,
-                onClick = { onFilter(choice) },
-                label = { Text(stringResource(choice.labelRes())) },
-            )
+    var open by remember { mutableStateOf(false) }
+    val filterLabel = stringResource(R.string.filter_button)
+    val current = stringResource(selected.labelRes())
+    Box(modifier = modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+        GlassSurface(
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = filterLabel) { open = true }
+                .semantics { contentDescription = "$filterLabel, $current" },
+            shape = CircleShape,
+            elevation = 2.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(40.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    LineIcons.Expenses,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(filterLabel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "· $current",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            ExpenseFilter.entries.forEach { choice ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(choice.labelRes()),
+                            fontWeight = if (choice == selected) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    trailingIcon = if (choice == selected) {
+                        { Icon(Icons.Default.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        onFilter(choice)
+                        open = false
+                    },
+                )
+            }
         }
     }
 }

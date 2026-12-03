@@ -88,6 +88,7 @@
     <!-- The month header on the expenses list -->
     <string name="per_day_rate">%1$s a day</string>
     <string name="month_trend_description">Spending over the last %1$d months</string>
+    <string name="filter_button">Filter</string>
     <string name="filter_all">All</string>
     <string name="filter_this_week">This week</string>
     <string name="filter_this_month">This month</string>
