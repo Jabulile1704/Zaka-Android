@@ -1,12 +1,38 @@
 package com.jabulile.zaka.ui.theme
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.jabulile.zaka.ui.components.LineIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,7 +42,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -53,7 +87,14 @@ enum class GlassLevel {
     /** A card in the page flow, over the ground and the orbs. */
     Card,
 
-    /** A bar or sheet that floats over scrolling content. More opaque. */
+    /**
+     * The navigation bar. A little more body than a card, because list text
+     * scrolls under it and there is no real blur to soften it, but still
+     * clearly glass: the design's bar is the same pane as its cards.
+     */
+    Bar,
+
+    /** A sheet that floats over scrolling content. More opaque. */
     Floating,
 }
 
@@ -68,8 +109,10 @@ object Glass {
         val base = if (dark) DarkTint else LightTint
         val alpha = when (level) {
             GlassLevel.Card -> if (dark) 0.52f else 0.55f
-            // Enough body to keep list text from reading through the bar.
-            GlassLevel.Floating -> if (dark) 0.90f else 0.88f
+            GlassLevel.Bar -> if (dark) 0.78f else 0.72f
+            // Solid: the design blurs what is under its sheet, and without
+            // that blur any see-through let the list behind read through.
+            GlassLevel.Floating -> if (dark) 1f else 1f
         }
         return base.copy(alpha = alpha)
     }
@@ -85,20 +128,16 @@ object Glass {
     }
 
     /**
-     * Deliberately faint.
-     *
-     * A shadow under a translucent surface is not under it at all: it shows
-     * through the glass as a dark rim with a lighter middle, which on screen
-     * reads as a second, smaller panel inside the first. At this alpha the
-     * shadow still lifts the panel off the ground without being visible
-     * through it.
+     * The design's shadow colour: a warm brown at 12%, from its
+     * `box-shadow: 0 8px 32px rgba(60,40,0,0.12)`. Deeper in the dark theme,
+     * where a brown shadow on a near-black ground would not show at all.
      */
     @Composable
     fun shadowColor(): Color =
         if (isSystemInDarkTheme()) {
-            Color.Black.copy(alpha = 0.30f)
+            Color.Black.copy(alpha = 0.45f)
         } else {
-            Color(0xFF3C2800).copy(alpha = 0.22f)
+            Color(0xFF3C2800).copy(alpha = 0.14f)
         }
 }
 
@@ -113,17 +152,16 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
     level: GlassLevel = GlassLevel.Card,
-    elevation: Dp = 6.dp,
+    elevation: Dp = 8.dp,
     content: @Composable () -> Unit,
 ) {
     val shadow = Glass.shadowColor()
     Surface(
-        modifier = modifier.shadow(
-            elevation = elevation,
+        modifier = modifier.outerShadow(
             shape = shape,
-            clip = false,
-            ambientColor = shadow,
-            spotColor = shadow,
+            color = shadow,
+            blur = elevation * 2.5f,
+            offsetY = elevation,
         ),
         shape = shape,
         color = Glass.tint(level),
@@ -222,34 +260,146 @@ fun ZakaBackdrop(
 }
 
 /**
- * A form, drawn as a sheet of glass rising from the bottom edge.
+ * A form, drawn as the design's bottom sheet: the screen behind dimmed, and a
+ * pane of glass rising from the bottom edge with a grab handle, a title, a
+ * close button, and the form under them.
  *
- * Not a [androidx.compose.material3.ModalBottomSheet]: the forms in this app
- * are whole destinations — they take the back button, they own the keyboard,
- * and one of them opens a camera — and a modal sheet would put all of that
- * inside a dismissable scrim. This gives the same shape and the same glass
- * without pretending the screen underneath is still live.
+ * Not Material's ModalBottomSheet. The forms here own the back button and
+ * the keyboard, and one of them opens a camera; a modal sheet's own drag and
+ * dismiss handling fights all three. This is the same shape, drawn over
+ * whatever the caller drew first — the live list, for an expense.
  *
- * The ground behind it is the orb backdrop rather than the list, which is the
- * one way it departs from the design: the list is not composed while a form is
- * open, so there is nothing there to show through.
+ * Tapping the dimmed screen closes it, as it would a sheet. The sheet grows
+ * to fit its form up to most of the screen, then scrolls, and rises with the
+ * keyboard so the field being typed in stays in view.
  */
 @Composable
 fun ZakaFormSheet(
+    title: String,
+    closeLabel: String,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    orbs: List<Orb> = WarmOrbs,
     content: @Composable () -> Unit,
 ) {
-    ZakaBackdrop(modifier = modifier, orbs = orbs) {
-        GlassSurface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .align(Alignment.BottomCenter),
-            shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
-            level = GlassLevel.Floating,
-            elevation = 20.dp,
-            content = content,
-        )
+    val appear = remember { MutableTransitionState(false).apply { targetState = true } }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val tallest = maxHeight * 0.92f
+        AnimatedVisibility(visibleState = appear, enter = fadeIn(), exit = fadeOut()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF1D1B16).copy(alpha = 0.18f))
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClickLabel = closeLabel,
+                        onClick = onClose,
+                    ),
+            )
+        }
+        AnimatedVisibility(
+            visibleState = appear,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically { it },
+            exit = slideOutVertically { it },
+        ) {
+            GlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .heightIn(max = tallest)
+                    // Swallow taps on the sheet so they do not fall through
+                    // to the scrim and close it.
+                    .clickable(interactionSource = null, indication = null) {},
+                shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
+                level = GlassLevel.Floating,
+                elevation = 20.dp,
+            ) {
+                Column(modifier = Modifier.navigationBarsPadding()) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .size(width = 40.dp, height = 5.dp)
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                RoundedCornerShape(3.dp),
+                            ),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = title,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f),
+                                )
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = closeLabel,
+                                    onClick = onClose,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = LineIcons.Close,
+                                contentDescription = closeLabel,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    content()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A soft shadow drawn only outside [shape], never under it.
+ *
+ * Compose's own shadow is the platform's elevation shadow, which is cast by a
+ * solid shape the size of the panel. Under an opaque surface that is
+ * invisible; under glass it shows through as a dark rim with a lighter middle
+ * — a second, smaller panel inside the first. This draws the blur outside the
+ * outline and clips the inside away, which is what CSS `box-shadow` does and
+ * what the design's panels were drawn with.
+ *
+ * Uses a paint shadow layer, which hardware canvases support from API 28. On
+ * the two older versions the app supports it draws nothing, and the panel
+ * keeps its border.
+ */
+fun Modifier.outerShadow(
+    shape: Shape,
+    color: Color,
+    blur: Dp,
+    offsetY: Dp,
+): Modifier = drawBehind {
+    if (blur.value <= 0f) return@drawBehind
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val path = Path().apply { addOutline(outline) }
+    clipPath(path, clipOp = ClipOp.Difference) {
+        drawIntoCanvas { canvas ->
+            val paint = android.graphics.Paint().apply {
+                isAntiAlias = true
+                this.color = color.toArgb()
+                setShadowLayer(blur.toPx() / 2f, 0f, offsetY.toPx(), color.toArgb())
+            }
+            canvas.nativeCanvas.drawPath(path.asAndroidPath(), paint)
+        }
     }
 }

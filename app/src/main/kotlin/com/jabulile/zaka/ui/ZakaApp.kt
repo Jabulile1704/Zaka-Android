@@ -42,6 +42,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jabulile.zaka.R
@@ -50,6 +53,7 @@ import com.jabulile.zaka.data.ExpenseRepository
 import com.jabulile.zaka.data.LoyaltyCardRepository
 import com.jabulile.zaka.data.ZakaPreferences
 import com.jabulile.zaka.ui.components.ShareCsvWhenRequested
+import com.jabulile.zaka.ui.components.LineIcons
 import com.jabulile.zaka.ui.components.ZakaIcons
 import com.jabulile.zaka.ui.theme.DefaultOrbs
 import com.jabulile.zaka.ui.theme.GlassLevel
@@ -83,10 +87,10 @@ import com.jabulile.zaka.ui.insights.InsightsViewModel
  * of screen.
  */
 enum class ZakaTab(val labelRes: Int, val icon: ImageVector) {
-    EXPENSES(R.string.tab_expenses, ZakaIcons.Expenses),
-    INSIGHTS(R.string.tab_insights, ZakaIcons.Insights),
-    BUDGET(R.string.tab_budget, ZakaIcons.Budget),
-    CARDS(R.string.tab_cards, ZakaIcons.Cards),
+    EXPENSES(R.string.tab_expenses, LineIcons.Expenses),
+    INSIGHTS(R.string.tab_insights, LineIcons.Insights),
+    BUDGET(R.string.tab_budget, LineIcons.Budgets),
+    CARDS(R.string.tab_cards, LineIcons.Cards),
 }
 
 @Composable
@@ -149,26 +153,6 @@ fun ZakaApp(
         return
     }
 
-    if (adding) {
-        AddExpense(
-            expenses = expenses,
-            onDone = { adding = false },
-            modifier = modifier,
-        )
-        return
-    }
-
-    val editingId = editing
-    if (editingId != null) {
-        EditExpense(
-            expenses = expenses,
-            expenseId = editingId,
-            onClose = { editing = null },
-            modifier = modifier,
-        )
-        return
-    }
-
     val expensesViewModel: ExpensesViewModel =
         viewModel(factory = ExpensesViewModel.factory(expenses, preferences))
     val expensesState by expensesViewModel.state.collectAsStateWithLifecycle()
@@ -205,8 +189,11 @@ fun ZakaApp(
         onShared = cardsViewModel::exportShared,
     )
 
+    // The expense sheet is drawn over the tabs rather than instead of them,
+    // so the list stays where it was, dimmed, behind the glass — which is
+    // what the design shows and what makes the sheet read as a sheet.
+    Box(modifier = modifier.fillMaxSize()) {
     ZakaBackdrop(
-        modifier = modifier,
         orbs = if (tab == ZakaTab.EXPENSES || tab == ZakaTab.CARDS) DefaultOrbs else WarmOrbs,
     ) {
         Scaffold(
@@ -265,16 +252,32 @@ fun ZakaApp(
             }
         }
     }
+
+    if (adding) {
+        AddExpense(
+            expenses = expenses,
+            onDone = { adding = false },
+        )
+    }
+
+    editing?.let { editingId ->
+        EditExpense(
+            expenses = expenses,
+            expenseId = editingId,
+            onClose = { editing = null },
+        )
+    }
+    }
 }
 
 /**
- * The navigation bar: four destinations on one floating pane of glass.
+ * The navigation bar: four destinations on one floating pill of glass.
  *
- * It is a plain Row rather than a [NavigationBar] because Material's bar is a
- * full-bleed band fixed to the bottom edge, and this design wants an inset
- * pill with the content scrolling visibly past underneath it. Drawn as a
- * bottomBar rather than overlaid, so the Scaffold still reserves its height
- * and a list can reach its last row.
+ * Drawn to the design's measurements: 72dp tall, fully rounded, 16dp in from
+ * each side and lifted clear of the bottom edge. A plain Row rather than
+ * Material's NavigationBar, which is a full-bleed band fixed to the edge.
+ * Still the Scaffold's bottomBar, so the Scaffold reserves its height and a
+ * list can scroll its last row out from under it.
  */
 @Composable
 private fun GlassNavBar(
@@ -285,17 +288,17 @@ private fun GlassNavBar(
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .height(68.dp),
-        shape = CircleShape,
-        level = GlassLevel.Floating,
-        elevation = 12.dp,
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+            .height(72.dp),
+        shape = RoundedCornerShape(36.dp),
+        level = GlassLevel.Bar,
+        elevation = 10.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ZakaTab.entries.forEach { candidate ->
@@ -309,6 +312,11 @@ private fun GlassNavBar(
     }
 }
 
+/**
+ * One destination. The whole quarter of the bar is the touch target; only the
+ * pill drawn inside it shows which one is selected, hugging its icon and
+ * label the way the design's does rather than filling the slot.
+ */
 @Composable
 private fun RowScope.NavTab(
     tab: ZakaTab,
@@ -323,25 +331,31 @@ private fun RowScope.NavTab(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .padding(vertical = 6.dp)
-            .clip(CircleShape)
-            .then(
-                if (selected) {
-                    Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                } else {
-                    Modifier
-                },
-            )
             .selectable(
                 selected = selected,
                 onClick = onClick,
                 role = Role.Tab,
+                indication = null,
+                interactionSource = null,
             ),
         contentAlignment = Alignment.Center,
     ) {
         Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(26.dp))
+                .then(
+                    if (selected) {
+                        Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(
+                    horizontal = if (selected) 14.dp else 10.dp,
+                    vertical = 8.dp,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Icon(
                 imageVector = tab.icon,
@@ -351,8 +365,10 @@ private fun RowScope.NavTab(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 color = tint,
+                maxLines = 1,
             )
         }
     }
@@ -379,7 +395,7 @@ private fun AddFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Icon(
-            imageVector = ZakaIcons.Add,
+            imageVector = LineIcons.Plus,
             contentDescription = null,
             modifier = Modifier.size(28.dp),
         )
@@ -400,7 +416,6 @@ private fun Insights(
         state = state,
         onPrevious = insights::previousMonth,
         onNext = insights::nextMonth,
-        onStyle = insights::styleChosen,
         modifier = modifier,
     )
 }
@@ -425,19 +440,24 @@ private fun AddExpense(
     }
     BackHandler(onBack = onDone)
 
-    ZakaFormSheet(modifier = modifier) {
-        Scaffold(containerColor = Color.Transparent) { insets ->
-            ExpenseFormScreen(
-                state = state,
-                onAmountChange = form::amountChanged,
-                onCategoryChange = form::categoryChosen,
-                onDateChange = form::dateChosen,
-                onNoteChange = form::noteChanged,
-                onSave = form::save,
-                onDelete = form::delete,
-                modifier = Modifier.padding(insets),
-            )
-        }
+    ZakaFormSheet(
+        title = stringResource(R.string.form_new_expense),
+        closeLabel = stringResource(R.string.form_close),
+        onClose = {
+            form.reset()
+            onDone()
+        },
+        modifier = modifier,
+    ) {
+        ExpenseFormScreen(
+            state = state,
+            onAmountChange = form::amountChanged,
+            onCategoryChange = form::categoryChosen,
+            onDateChange = form::dateChosen,
+            onNoteChange = form::noteChanged,
+            onSave = form::save,
+            onDelete = form::delete,
+        )
     }
 }
 
@@ -497,7 +517,12 @@ private fun EditCard(
         return
     }
 
-    ZakaFormSheet(modifier = modifier) {
+    ZakaBackdrop(modifier = modifier, orbs = DefaultOrbs) {
+    ZakaFormSheet(
+        title = stringResource(if (cardId == null) R.string.card_new else R.string.card_edit),
+        closeLabel = stringResource(R.string.form_close),
+        onClose = onClose,
+    ) {
         Scaffold(containerColor = Color.Transparent) { insets ->
             CardFormScreen(
                 state = state,
@@ -512,6 +537,7 @@ private fun EditCard(
                 onScan = { scanning = true },
             )
         }
+    }
     }
 }
 
@@ -533,19 +559,20 @@ private fun EditExpense(
     }
     BackHandler(onBack = onClose)
 
-    ZakaFormSheet(modifier = modifier) {
-        Scaffold(containerColor = Color.Transparent) { insets ->
-            ExpenseFormScreen(
-                state = state,
-                onAmountChange = form::amountChanged,
-                onCategoryChange = form::categoryChosen,
-                onDateChange = form::dateChosen,
-                onNoteChange = form::noteChanged,
-                onSave = form::save,
-                onDelete = form::delete,
-                onCancel = onClose,
-                modifier = Modifier.padding(insets),
-            )
-        }
+    ZakaFormSheet(
+        title = stringResource(R.string.form_edit_expense),
+        closeLabel = stringResource(R.string.form_close),
+        onClose = onClose,
+        modifier = modifier,
+    ) {
+        ExpenseFormScreen(
+            state = state,
+            onAmountChange = form::amountChanged,
+            onCategoryChange = form::categoryChosen,
+            onDateChange = form::dateChosen,
+            onNoteChange = form::noteChanged,
+            onSave = form::save,
+            onDelete = form::delete,
+        )
     }
 }

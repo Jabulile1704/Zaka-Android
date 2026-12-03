@@ -162,7 +162,7 @@ fun CardFormScreen(
             enabled = state.canSave,
         ) {
             Text(
-                stringResource(if (state.editing) R.string.form_update else R.string.form_save),
+                stringResource(if (state.editing) R.string.form_update else R.string.card_save),
             )
         }
 

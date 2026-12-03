@@ -52,4 +52,16 @@ fun ZakaTheme(
 object ZakaColors {
     val warning: Color
         @Composable get() = if (isSystemInDarkTheme()) ZakaWarningDark else ZakaWarningLight
+
+    /** The design's green for good news: "R 618 left", "R 410 less". */
+    val goodText: Color
+        @Composable get() = if (isSystemInDarkTheme()) Color(0xFF88D6B8) else Color(0xFF00513B)
+
+    /** The design's rust for over: "R 193 over budget". */
+    val overText: Color
+        @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFFB59A) else Color(0xFF8A2A0A)
+
+    /** The design's red for a bar that has run out. */
+    val overBar: Color
+        @Composable get() = if (isSystemInDarkTheme()) Color(0xFFF2B8B5) else Color(0xFFB3261E)
 }

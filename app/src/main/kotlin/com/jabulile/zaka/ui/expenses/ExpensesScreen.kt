@@ -42,6 +42,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.jabulile.zaka.ui.components.MoneyFigure
+import com.jabulile.zaka.ui.components.ScreenHeader
+import com.jabulile.zaka.ui.components.ZakaType
+import java.time.format.DateTimeFormatter
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.DayGroup
 import com.jabulile.zaka.core.Expense
@@ -79,9 +87,16 @@ fun ExpensesScreen(
         // The navigation bar floats clear of the bottom edge and the add
         // button sits above it, so the last row needs room to be scrolled out
         // from under both rather than stopping behind them.
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        item(key = "title") {
+            val locale = LocalConfiguration.current.locales[0]
+            ScreenHeader(
+                title = stringResource(R.string.tab_expenses),
+                subtitle = state.today.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)),
+            )
+        }
         item(key = "header") { MonthHeader(state = state) }
         item(key = "filters") {
             FilterRow(selected = state.filter, onFilter = onFilter)
@@ -107,101 +122,58 @@ fun ExpensesScreen(
 }
 
 /**
- * The month, its total, the rate it is going at, and six months of shape.
+ * The month's spending, as the design's first panel: the figure, what is left
+ * of the income, and a bar of how much has gone.
  *
- * All of this was already in the app and only the total was stated, in
- * thirteen-point type in the strip above the tabs. A tracker whose headline
- * number is its smallest number has its priorities the wrong way round.
+ * The six-month trend that used to sit here is on Insights now, where the
+ * design puts it, labelled.
  */
 @Composable
 private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
-    val change = state.monthChange
-    Column(
+    val label = stringResource(R.string.spent_this_month)
+    GlassSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
+        shape = RoundedCornerShape(28.dp),
     ) {
-        // Read through LocalConfiguration, not Locale.getDefault(): the
-        // static read is invisible to composition, so the heading would keep
-        // last locale's month name until something else happened to redraw it.
-        val locale = LocalConfiguration.current.locales[0]
-        Text(
-            text = state.today.month
-                .getDisplayName(TextStyle.FULL, locale)
-                .uppercase(locale),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { heading() },
-        )
-
-        GlassSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            Text(
+                text = label.uppercase(LocalConfiguration.current.locales[0]),
+                style = ZakaType.overline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            MoneyFigure(
+                amount = state.monthTotal,
+                style = ZakaType.figure(size = 40),
+                centsStyle = SpanStyle(
+                    fontSize = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+            if (state.hasIncome) {
+                IncomeBar(state = state)
+            } else {
                 Text(
-                    text = stringResource(R.string.spent_this_month),
-                    style = MaterialTheme.typography.labelLarge,
+                    text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                MoneyText(
-                    amount = state.monthTotal,
-                    style = MaterialTheme.typography.displaySmall,
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (change != null) {
-                        Text("·", color = MaterialTheme.colorScheme.outline)
-                        Text(
-                            text = stringResource(
-                                if (change >= 0) {
-                                    R.string.month_change_up
-                                } else {
-                                    R.string.month_change_down
-                                },
-                                abs(change * 100).roundToInt(),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                if (state.hasIncome) {
-                    IncomeBar(state = state)
-                }
-
-                if (state.recentMonths.size > 1) {
-                    MonthTrend(
-                        totals = state.recentMonths,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
             }
         }
     }
 }
 
 /**
- * The month's spending against the month's income.
+ * What is left of the income, then the bar. Only drawn once an income has
+ * been set on the Budgets tab: without one there is nothing to be a fraction
+ * of, and a bar against an assumed figure would be a number the app made up.
  *
- * Only drawn once an income has been set on the Budget tab. Without one there
- * is nothing to be a fraction of, and a bar against an assumed figure would
- * be worse than no bar: it would be a number the app made up.
- *
- * Amber before the end rather than at it. A bar that stays calm until the
+ * Amber at four fifths, red past the end: a bar that stays calm until the
  * money is gone tells you at the one moment it is too late to act on.
  */
 @Composable
@@ -209,14 +181,22 @@ private fun IncomeBar(state: ExpensesUiState, modifier: Modifier = Modifier) {
     val over = state.isOverIncome
     val share = state.incomeFraction
     val colour = when {
-        over -> MaterialTheme.colorScheme.error
+        over -> ZakaColors.overBar
         share >= NEARLY_GONE -> ZakaColors.warning
         else -> MaterialTheme.colorScheme.primary
     }
     val note = if (over) {
-        stringResource(R.string.income_over_by, Money.rounded(-state.incomeLeft))
+        stringResource(
+            R.string.income_over_by_of,
+            Money.rounded(-state.incomeLeft),
+            Money.rounded(state.monthlyIncome),
+        )
     } else {
-        stringResource(R.string.income_left_of, Money.rounded(state.incomeLeft))
+        stringResource(
+            R.string.income_left_of_your,
+            Money.rounded(state.incomeLeft),
+            Money.rounded(state.monthlyIncome),
+        )
     }
     val spoken = stringResource(
         R.string.income_bar_description,
@@ -229,73 +209,35 @@ private fun IncomeBar(state: ExpensesUiState, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = spoken },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        LinearProgressIndicator(
-            progress = { share },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(RoundedCornerShape(999.dp)),
-            color = colour,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
-        )
         Text(
             text = note,
-            style = MaterialTheme.typography.bodySmall,
-            color = if (over) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (over) ZakaColors.overText else ZakaColors.goodText,
         )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .background(
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f),
+                    RoundedCornerShape(4.dp),
+                ),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(share)
+                    .height(8.dp)
+                    .background(colour, RoundedCornerShape(4.dp)),
+            )
+        }
     }
 }
 
 /** Where the bar turns amber: four fifths of the income gone. */
 private const val NEARLY_GONE = 0.8f
-
-/**
- * Six bars, the last one this month.
- *
- * Deliberately unlabelled. It is there to answer "is this month unusual?" at
- * a glance, and axis labels on a 34dp chart would be unreadable and would
- * invite it to be read as data, which the Insights tab does properly.
- */
-@Composable
-private fun MonthTrend(totals: List<Double>, modifier: Modifier = Modifier) {
-    val peak = totals.maxOrNull() ?: 0.0
-    val description = stringResource(R.string.month_trend_description, totals.size)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(46.dp)
-            .clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        totals.forEachIndexed { index, total ->
-            val share = if (peak > 0) (total / peak).toFloat() else 0f
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    // A month with nothing in it still gets a sliver, so the
-                    // row reads as six months rather than as four.
-                    .fillMaxHeight(share.coerceAtLeast(.06f))
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(
-                        if (index == totals.lastIndex) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                    ),
-            )
-        }
-    }
-}
 
 @Composable
 private fun FilterRow(
@@ -390,18 +332,25 @@ private fun DayCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         DayHeading(day = day, today = today)
         GlassSurface(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                day.expenses.forEach { expense ->
+            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                day.expenses.forEachIndexed { index, expense ->
                     ExpenseRow(
                         expense = expense,
                         onEdit = { onEdit(expense.id) },
                         onDelete = { onDelete(expense.id) },
                     )
+                    if (index < day.expenses.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f),
+                        )
+                    }
                 }
             }
         }
@@ -424,17 +373,13 @@ private fun DayHeading(
                 heading()
                 contentDescription = "$title, ${Money.string(day.total)}"
             },
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The day's name only, as the design has it. Its total is still read
+        // out with the heading, for anyone listening rather than looking.
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        MoneyText(
-            amount = day.total,
-            style = MaterialTheme.typography.titleSmall,
+            style = ZakaType.section,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -512,30 +457,34 @@ private fun ExpenseRow(
                     onClick = onEdit,
                 )
                 .semantics { customActions = rowActions }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CategoryDot(category = expense.category)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(8.dp))
+            // The category first and the note under it, as the design sets
+            // the row: the category is what the eye scans a day for.
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = expense.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = expense.category.label,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                // Only when there is a note to be the headline. Without this
-                // an expense with no note reads "Airtime" above "Airtime".
                 if (expense.hasNote) {
                     Text(
-                        text = expense.category.label,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = expense.note,
+                        fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             MoneyText(
                 amount = expense.amount,
-                style = MaterialTheme.typography.titleMedium,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
             )
         }
     }
