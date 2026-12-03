@@ -66,26 +66,24 @@
 
     <!-- First-run tutorial -->
     <string name="tutorial_skip">Skip</string>
-    <string name="tutorial_back">Back</string>
     <string name="tutorial_next">Next</string>
-    <string name="tutorial_start">Start using Zaka</string>
-    <string name="tutorial_progress">%1$d of %2$d</string>
-    <string name="tutorial_shown_once">Shown once, on the first launch only</string>
+    <string name="tutorial_start">Get started</string>
+    <string name="tutorial_step">Step %1$d of %2$d</string>
+    <string name="tutorial_log_heading">Log a spend in seconds</string>
+    <string name="tutorial_log_body">Tap the + button, enter the amount and pick a category. Zaka groups everything by day for you.</string>
+    <string name="tutorial_insights_heading">See where your money goes</string>
+    <string name="tutorial_insights_body">Insights compares this month with the last few, so you spot patterns early.</string>
+    <string name="tutorial_budget_heading">Set a budget you can keep</string>
+    <string name="tutorial_budget_body">Give each category a monthly limit. Zaka warns you before you go over.</string>
+    <string name="tutorial_cards_heading">Every loyalty card, one tap away</string>
+    <string name="tutorial_cards_body">Scan your store cards once and show the barcode at the till. No more wallet digging.</string>
+    <string name="tutorial_this_month">This month</string>
+    <string name="tutorial_of_budget">of budget</string>
 
-    <string name="tutorial_welcome_heading">Welcome to Zaka</string>
-    <string name="tutorial_welcome_body">A place to put what you spend, so the end of the month stops being a surprise. Five screens and you are done.</string>
 
-    <string name="tutorial_log_heading">Log it in four taps</string>
-    <string name="tutorial_log_body">Amount, category, save. Type a comma or a full stop for the cents — Zaka understands both, because your keypad only offers one.</string>
 
-    <string name="tutorial_insights_heading">See where it went</string>
-    <string name="tutorial_insights_body">Every month broken down by category, with last month beside it, so a bad week is obvious while you can still do something about it.</string>
 
-    <string name="tutorial_cards_heading">Carry your cards here</string>
-    <string name="tutorial_cards_body">Scan a loyalty card once and show its barcode at the till. Your wallet gets lighter and you stop losing the points.</string>
 
-    <string name="tutorial_private_heading">It never leaves your phone</string>
-    <string name="tutorial_private_body">No sign up, no servers, and the app has no internet permission at all — so it could not send your spending anywhere even if it wanted to.</string>
 
     <!-- The month header on the expenses list -->
     <string name="per_day_rate">%1$s a day</string>
@@ -126,14 +124,6 @@
     <string name="shortcut_cards_short">Cards</string>
     <string name="shortcut_cards_long">Show my loyalty cards</string>
 
-    <!-- The tutorial page that asks for quick access -->
-    <string name="tutorial_reach_heading">Reach your cards fast</string>
-    <string name="tutorial_reach_body">A double press of the power button belongs to the camera — Android keeps that one for itself. But Zaka can sit one swipe away instead.</string>
-    <string name="tutorial_tile_add">Add the Zaka tile</string>
-    <string name="tutorial_tile_added">Tile added</string>
-    <string name="tutorial_tile_manual">Pull down your Quick Settings, tap the pencil, and drag the Zaka tile in.</string>
-    <string name="tutorial_side_key">On a Samsung you can also set a double press of the side button to open Zaka: Settings › Advanced features › Side button › Double press › Open app.</string>
-    <string name="tutorial_side_key_open">Open settings</string>
     <string name="card_brightness_boosted">Brightness boosted</string>
     <string name="income_bar_description">Spent %1$s of %2$s. %3$s</string>
     <string name="form_date_today">Today</string>
