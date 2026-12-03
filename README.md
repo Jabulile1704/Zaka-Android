@@ -13,18 +13,34 @@ Same app, same information architecture, Android's own design language.
 
 ## What it looks like
 
-| Expenses | Add | Insights | Cards |
+A warm brass-and-mint glow behind frosted glass panels, a floating tab bar,
+and Inter throughout — the same look as Zaka for iPhone, built natively in
+Compose.
+
+| Expenses | Insights | Budgets | Cards |
 |:--:|:--:|:--:|:--:|
-| <img src="docs/screenshots/expenses.png" width="200" alt="The expenses list. A header reads NOVEMBER above a total of R16,251.45, then R542 a day and 54% on last month, six bars of monthly trend, and filter chips for All, This week and This month. Below that, expenses grouped by day under Today and Yesterday headings, each heading carrying that day's total, each row a coloured category mark, the note, the category and the amount in rand."> | <img src="docs/screenshots/add.png" width="200" alt="The add-expense form, scrolled to the category grid: eighteen chips two to a row, including Gym, Education and Personal care, with Takeaways selected, above a Save button."> | <img src="docs/screenshots/insights.png" width="200" alt="Monthly insights. November 2026 with a total of R16,251.45, R541.72 per day and R5,671 more than last month, above a donut chart. The legend lists Rent at 40 percent, Groceries 12, Education 11, Travelling 8, Utilities 6, and a merged plus-eleven-more."> | <img src="docs/screenshots/cards.png" width="200" alt="A loyalty card shown full screen as an EAN-13 barcode in black on white, with the card number printed underneath and a Barcode and QR code switch."> |
-| The month, the rate it is running at and how it compares with last, over a list grouped by day. Tap a row to edit, swipe to delete, undo if that was a mistake. | Amount, date, note and one of eighteen categories. Both a comma and a dot are the decimal point. | Month total, spend per day so far, the difference from last month, and where the money went — as a donut or as bars. | Shop cards, so the plastic can stay at home. Full brightness while the code is up. |
+| <img src="docs/screenshots/expenses.png" width="200" alt="Expenses. December 2026 above a large Expenses title. A glass card reads Spent this month, R15,000.00, R3,000 left of your R18,000 income, with a brass progress bar. Below, a Filter button, then expenses grouped by day under Today and Mon 30 Nov, each row a glowing category dot, the category, the note and the amount. A brass add button floats above a glass tab bar."> | <img src="docs/screenshots/insights.png" width="200" alt="Insights. December 2026 with previous and next month buttons. A glass card reads Total spent R15,000 and R1,251 less than November, above six monthly bars from July to December with December in solid brass. Below, a By category panel with Takeaways R15,000 and an orange bar."> | <img src="docs/screenshots/budgets.png" width="200" alt="Budgets. A glass card with a brass ring at 83 percent beside Monthly budget R18,000 and R3,000 left, 3 days in. Below, By category cards for Rent, Groceries and Education, each showing R0 of its limit and what is left, and Takeaways at R15,000 of R600 in red, R14,400 over budget."> | <img src="docs/screenshots/cards.png" width="200" alt="Cards. Loyalty cards stacked like a wallet: Clicks ClubCard, WRewards, Smart Shopper, and Dis-Chem Benefit in front showing its barcode and Tap to show. Below, a tip that the screen brightens automatically when a barcode is shown, and Export cards as CSV."> |
+| The month so far against your income, then every expense grouped by day. Tap to edit, swipe to delete, undo if that was a mistake. | Six months at a glance and where this month's money went, by category. | Your monthly income as a ring, and a limit per category that turns red when you go over. | Store cards, stacked like a wallet. Tap one to show its code at the till. |
+
+| Add an expense | At the till |
+|:--:|:--:|
+| <img src="docs/screenshots/add.png" width="200" alt="The New expense sheet: a large R 0.00 amount, then category pills with coloured dots, Takeaways selected, above the number keypad."> | <img src="docs/screenshots/card-at-till.png" width="200" alt="A loyalty card shown full screen in the card's own red, with its name, the barcode and number on a white panel, Brightness boosted, and a Barcode and QR code switch."> |
+| A sheet over the list: a big amount, then one of eighteen categories. A comma and a dot both work as the decimal point. | The card's own colour, the code on white and the screen at full brightness. |
+
+### Dark mode
+
+| Expenses | Insights | Budgets | Cards | Add |
+|:--:|:--:|:--:|:--:|:--:|
+| <img src="docs/screenshots/expenses-dark.png" width="160" alt="The Expenses tab in dark mode: light text on dark glass over a dim brass glow."> | <img src="docs/screenshots/insights-dark.png" width="160" alt="The Insights tab in dark mode."> | <img src="docs/screenshots/budgets-dark.png" width="160" alt="The Budgets tab in dark mode, the ring in bright brass."> | <img src="docs/screenshots/cards-dark.png" width="160" alt="The Cards tab in dark mode."> | <img src="docs/screenshots/add-dark.png" width="160" alt="The New expense sheet in dark mode."> |
 
 Screenshots are from a seeded emulator, not real spending.
 
 ## Where this is
 
-**Sprint 1 of 4 — Foundation.** The project builds, the logic that the two
-platforms share is ported and under test, and the theme is in place. There
-are no screens yet: launching the app shows a placeholder.
+**Version 1.1.0.** All four sprints are done: Expenses, Insights, Budgets and
+Cards, the camera scanner, CSV export, the splash and first-run tutorial, and
+the Google Play release work. The glass redesign is the current work in
+progress.
 
 | Sprint | What it delivers |
 | --- | --- |
@@ -34,8 +50,7 @@ are no screens yet: launching the app shows a placeholder.
 | 4 — Release | Google Play |
 
 Work is tracked as [issues](https://github.com/Jabulile1704/Zaka-Android/issues)
-on the [board](https://github.com/users/Jabulile1704/projects/12), one week
-per sprint.
+on the [board](https://github.com/users/Jabulile1704/projects/12).
 
 ## Documentation
 
@@ -84,7 +99,11 @@ core/                       Pure Kotlin. No Android, no Compose, no Room.
   CardNumber.kt             The last four digits
 app/                        The Android app
   MainActivity.kt           Entry point, edge to edge
-  ui/theme/                 Colour, shape, type, and the theme itself
+  ui/expenses, insights,    One package per tab
+     budget, cards/
+  ui/form/                  The add-expense sheet
+  ui/onboarding, splash/    First run
+  ui/theme/                 Colour, shape, Inter type, glass, and the theme itself
 ```
 
 The dependency runs one way: `app` sees `core`, and `core` sees neither
