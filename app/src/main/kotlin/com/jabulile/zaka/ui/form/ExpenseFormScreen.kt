@@ -217,17 +217,21 @@ private fun AmountEntry(
             style = ZakaType.overline,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // As the design has it: the rand sign on the left, the field taking
+        // the rest of the row, a faint 0.00 until something is typed, and a
+        // line under it saying a comma works as well as a dot.
         Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
         ) {
             Text(text = "${Money.SYMBOL} ", style = figure, color = ink)
             BasicTextField(
                 value = text,
                 onValueChange = onChange,
                 modifier = Modifier
-                    .width(IntrinsicSize.Min)
-                    .widthIn(min = 40.dp)
+                    .weight(1f)
                     .focusRequester(focus)
                     .semantics { contentDescription = label },
                 textStyle = figure.copy(color = ink, textAlign = TextAlign.Start),
@@ -238,13 +242,19 @@ private fun AmountEntry(
                 decorationBox = { field ->
                     Box {
                         if (text.isEmpty()) {
-                            Text(text = "0", style = figure, color = muted)
+                            Text(text = "0.00", style = figure, color = ink.copy(alpha = 0.12f))
                         }
                         field()
                     }
                 },
             )
         }
+        Text(
+            text = stringResource(R.string.form_amount_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 
