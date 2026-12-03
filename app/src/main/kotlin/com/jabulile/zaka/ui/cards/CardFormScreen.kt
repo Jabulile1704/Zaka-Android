@@ -2,10 +2,21 @@ package com.jabulile.zaka.ui.cards
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,6 +90,8 @@ fun CardFormScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        CardPreview(name = state.name, number = state.number, tintHex = state.tintHex)
+
         OutlinedTextField(
             value = state.name,
             onValueChange = onName,
@@ -87,6 +100,7 @@ fun CardFormScreen(
                 .focusRequester(nameFocus),
             label = { Text(stringResource(R.string.card_name)) },
             singleLine = true,
+            shape = RoundedCornerShape(16.dp),
         )
 
         OutlinedTextField(
@@ -95,6 +109,7 @@ fun CardFormScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.card_number)) },
             singleLine = true,
+            shape = RoundedCornerShape(16.dp),
             isError = state.number.isNotEmpty() && !state.drawable,
             supportingText = {
                 Text(
@@ -158,7 +173,9 @@ fun CardFormScreen(
 
         Button(
             onClick = onSave,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(58.dp),
             enabled = state.canSave,
         ) {
             Text(
@@ -210,5 +227,42 @@ private fun TintPicker(
                     },
             )
         }
+    }
+}
+
+/**
+ * The card as it will look in the wallet, updating as you type: its colour,
+ * its name, and its number.
+ */
+@Composable
+private fun CardPreview(name: String, number: String, tintHex: String, modifier: Modifier = Modifier) {
+    val tint = tintHex.hexColor()
+    val ink = if (tint.luminance() > .5f) Color(0xFF1D1B16) else Color.White
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(150.dp)
+            .shadow(12.dp, shape, ambientColor = tint, spotColor = tint)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(tint, lerp(tint, Color.Black, .3f))))
+            .border(1.dp, Color.White.copy(alpha = .45f), shape)
+            .padding(18.dp)
+            .clearAndSetSemantics { },
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = name.ifBlank { stringResource(R.string.card_name) },
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = ink,
+        )
+        Text(
+            text = number,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 2.sp,
+            color = ink,
+        )
     }
 }

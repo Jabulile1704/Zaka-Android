@@ -106,8 +106,23 @@
     <string name="insights_less_than_last">%1$s less than last month</string>
 
     <!-- Budget -->
-    <string name="tab_budget">Budget</string>
+    <string name="tab_budget">Budgets</string>
     <string name="add_expense">Add an expense</string>
+    <string name="spent_this_month">Spent this month</string>
+    <string name="budget_left_of_your">%1$s left of your %2$s budget</string>
+    <string name="budget_over_your">%1$s over your %2$s budget</string>
+    <string name="monthly_budget">Monthly budget</string>
+    <string name="budget_left_days">%1$s left · %2$d days in</string>
+    <string name="budget_over_days">%1$s over · %2$d days in</string>
+    <string name="budget_ring_description">%1$d%% of monthly budget used</string>
+    <string name="by_category">By category</string>
+    <string name="total_spent">Total spent</string>
+    <string name="cards_title">Cards</string>
+    <string name="cards_brightness_tip">Screen brightens automatically when a barcode is shown</string>
+    <string name="card_hold_up">Hold up to the scanner</string>
+    <string name="card_brightness_boosted">Brightness boosted</string>
+    <string name="card_tap_to_show">Tap to show</string>
+    <string name="sheet_close">Close</string>
     <string name="sheet_new_expense">New expense</string>
     <string name="sheet_edit_expense">Edit expense</string>
     <string name="sheet_new_card">New card</string>

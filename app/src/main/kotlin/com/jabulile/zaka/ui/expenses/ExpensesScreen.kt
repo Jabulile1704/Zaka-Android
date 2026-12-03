@@ -1,5 +1,14 @@
 package com.jabulile.zaka.ui.expenses
 
+import com.jabulile.zaka.ui.components.monthAndYear
+import androidx.compose.ui.text.font.FontWeight
+import com.jabulile.zaka.core.BudgetSummary
+import com.jabulile.zaka.ui.components.CardLabel
+import com.jabulile.zaka.ui.components.GlassBar
+import com.jabulile.zaka.ui.components.GlowDot
+import com.jabulile.zaka.ui.components.GoodNews
+import com.jabulile.zaka.ui.components.ScreenHeader
+import com.jabulile.zaka.ui.theme.color
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.Color
 import com.jabulile.zaka.ui.components.glass
@@ -70,6 +79,8 @@ fun ExpensesScreen(
     modifier: Modifier = Modifier,
     onExport: () -> Unit = {},
     onFilter: (ExpenseFilter) -> Unit = {},
+    /** This month's budget, when one is set: the header measures against it. */
+    budget: BudgetSummary? = null,
 ) {
     if (state.loaded && state.days.isEmpty()) {
         EmptyExpenses(modifier = modifier.fillMaxSize())
@@ -77,7 +88,13 @@ fun ExpensesScreen(
     }
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
-        item(key = "header") { MonthHeader(state = state) }
+        item(key = "title") {
+            ScreenHeader(
+                eyebrow = monthAndYear(state.today),
+                title = stringResource(R.string.tab_expenses),
+            )
+        }
+        item(key = "header") { MonthHeader(state = state, budget = budget) }
         item(key = "filters") {
             FilterRow(selected = state.filter, onFilter = onFilter)
         }
@@ -113,61 +130,71 @@ fun ExpensesScreen(
  * number is its smallest number has its priorities the wrong way round.
  */
 @Composable
-private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
+private fun MonthHeader(
+    state: ExpensesUiState,
+    budget: BudgetSummary?,
+    modifier: Modifier = Modifier,
+) {
     val change = state.monthChange
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
             .glass()
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // Read through LocalConfiguration, not Locale.getDefault(): the
-        // static read is invisible to composition, so the heading would keep
-        // last locale's month name until something else happened to redraw it.
-        val locale = LocalConfiguration.current.locales[0]
-        Text(
-            text = state.today.month
-                .getDisplayName(TextStyle.FULL, locale)
-                .uppercase(locale),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { heading() },
-        )
+        CardLabel(stringResource(R.string.spent_this_month))
 
         MoneyText(
             amount = state.monthTotal,
             style = MaterialTheme.typography.displaySmall,
         )
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (budget != null && budget.income > 0.0) {
             Text(
-                text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
+                text = stringResource(
+                    if (budget.isOverspent) R.string.budget_over_your else R.string.budget_left_of_your,
+                    Money.rounded(abs(budget.left)),
+                    Money.rounded(budget.income),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                color = if (budget.isOverspent) MaterialTheme.colorScheme.error else GoodNews,
             )
-            if (change != null) {
-                Text("·", color = MaterialTheme.colorScheme.outline)
+            GlassBar(
+                fraction = budget.fraction,
+                color = if (budget.isOverspent) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                height = 8.dp,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = stringResource(
-                        if (change >= 0) R.string.month_change_up else R.string.month_change_down,
-                        abs(change * 100).roundToInt(),
-                    ),
+                    text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    color = GoodNews,
                 )
+                if (change != null) {
+                    Text("·", color = MaterialTheme.colorScheme.outline)
+                    Text(
+                        text = stringResource(
+                            if (change >= 0) R.string.month_change_up else R.string.month_change_down,
+                            abs(change * 100).roundToInt(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        }
-
-        if (state.recentMonths.size > 1) {
-            MonthTrend(
-                totals = state.recentMonths,
-                modifier = Modifier.padding(top = 2.dp),
-            )
         }
     }
 }
@@ -303,12 +330,13 @@ private fun DayHeading(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         MoneyText(
             amount = day.total,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -381,37 +409,46 @@ private fun ExpenseRow(
         },
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            ListItem(
+            Row(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .clickable(
                         onClickLabel = stringResource(R.string.expense_edit_action),
                         onClick = onEdit,
                     )
-                    .semantics { customActions = rowActions },
-                headlineContent = { Text(expense.title) },
-                // Only when there is a note to be the headline. Without this an
-                // expense with no note reads "Airtime" above "Airtime".
-                supportingContent = if (expense.hasNote) {
-                    { Text(expense.category.label) }
-                } else {
-                    null
-                },
-                leadingContent = { CategoryMark(category = expense.category) },
-                trailingContent = {
-                    MoneyText(
-                        amount = expense.amount,
-                        style = MaterialTheme.typography.titleMedium,
+                    .semantics { customActions = rowActions }
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlowDot(color = expense.category.color)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = expense.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                },
-                colors = ListItemDefaults.colors(
-                    containerColor = Color.Transparent,
-                ),
-            )
+                    // Only when there is a note to be the headline. Without
+                    // this an expense with no note reads "Airtime" above
+                    // "Airtime".
+                    if (expense.hasNote) {
+                        Text(
+                            text = expense.category.label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                MoneyText(
+                    amount = expense.amount,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                )
+            }
             if (!last) {
                 HorizontalDivider(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 18.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f),
                 )
             }

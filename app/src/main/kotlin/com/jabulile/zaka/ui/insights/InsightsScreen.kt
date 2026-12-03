@@ -1,5 +1,18 @@
 package com.jabulile.zaka.ui.insights
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import com.jabulile.zaka.ui.components.CardLabel
+import com.jabulile.zaka.ui.components.GlassBar
+import com.jabulile.zaka.ui.components.GlassCircleButton
+import com.jabulile.zaka.ui.components.GlowDot
+import com.jabulile.zaka.ui.components.GoodNews
+import com.jabulile.zaka.ui.components.ScreenHeader
+import com.jabulile.zaka.ui.components.SectionLabel
+import com.jabulile.zaka.ui.components.monthAndYear
 import com.jabulile.zaka.ui.components.glass
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -72,24 +85,36 @@ fun InsightsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .verticalScroll(rememberScrollState()),
     ) {
-        MonthStepper(
-            month = state.month,
-            canGoForward = state.canGoForward,
-            onPrevious = onPrevious,
-            onNext = onNext,
-        )
+        // The month arrows live in the header, as round glass buttons, so
+        // stepping back through months keeps the redesign's title layout.
+        ScreenHeader(
+            eyebrow = monthAndYear(state.month),
+            title = stringResource(R.string.tab_insights),
+        ) {
+            GlassCircleButton(
+                icon = ZakaIcons.Previous,
+                contentDescription = stringResource(R.string.insights_previous_month),
+                onClick = onPrevious,
+            )
+            GlassCircleButton(
+                icon = ZakaIcons.Next,
+                contentDescription = stringResource(R.string.insights_next_month),
+                onClick = onNext,
+                enabled = state.canGoForward,
+            )
+        }
 
         Totals(
             total = state.total,
             perDay = state.perDay,
             change = state.changeFromPrevious,
+            recentMonths = state.recentMonths,
             modifier = Modifier
-                .glass()
-                .padding(vertical = 24.dp, horizontal = 20.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                .glass(shape = RoundedCornerShape(32.dp))
+                .padding(22.dp),
         )
 
         if (state.loaded && state.slices.isEmpty()) {
@@ -97,28 +122,21 @@ fun InsightsScreen(
                 text = stringResource(R.string.insights_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(24.dp),
             )
             return@Column
         }
 
-        StylePicker(style = state.style, onStyle = onStyle)
-
-        Column(
+        SectionLabel(stringResource(R.string.by_category))
+        SpendBars(
+            slices = state.slices,
+            total = state.total,
             modifier = Modifier
-                .fillMaxWidth()
-                .glass()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when (state.style) {
-                BreakdownStyle.DONUT -> {
-                    SpendDonut(slices = state.slices, total = state.total)
-                    Legend(slices = state.slices, total = state.total)
-                }
-
-                BreakdownStyle.BARS -> SpendBars(slices = state.slices, total = state.total)
-            }
-        }
+                .padding(horizontal = 16.dp)
+                .glass(shape = RoundedCornerShape(24.dp))
+                .padding(16.dp),
+        )
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -162,6 +180,7 @@ private fun Totals(
     perDay: Double,
     change: Double?,
     modifier: Modifier = Modifier,
+    recentMonths: List<Pair<YearMonth, Double>> = emptyList(),
 ) {
     val totalLabel = stringResource(R.string.insights_total)
     val perDayLabel = stringResource(R.string.insights_per_day)
@@ -174,33 +193,89 @@ private fun Totals(
         )
     }
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics {
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Column(
+            modifier = Modifier.clearAndSetSemantics {
                 contentDescription = buildString {
                     append("$totalLabel ${Money.string(total)}")
                     append(", $perDayLabel ${Money.string(perDay)}")
                     changeLabel?.let { append(", $it") }
                 }
             },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        MoneyText(
-            amount = total,
-            style = MaterialTheme.typography.displaySmall,
-        )
-        Text(
-            text = "$perDayLabel ${Money.string(perDay)}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (changeLabel != null) {
-            Text(
-                text = changeLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            CardLabel(stringResource(R.string.total_spent))
+            MoneyText(
+                amount = total,
+                style = MaterialTheme.typography.displayMedium,
+                rounded = true,
             )
+            Text(
+                text = changeLabel ?: "$perDayLabel ${Money.string(perDay)}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (change != null && change > 0) MaterialTheme.colorScheme.error else GoodNews,
+            )
+        }
+        if (recentMonths.size > 1) {
+            TrendBars(
+                months = recentMonths,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+    }
+}
+
+/** Six months as bars, this one solid brass, each with its month below. */
+@Composable
+private fun TrendBars(months: List<Pair<YearMonth, Double>>, modifier: Modifier = Modifier) {
+    val locale = LocalConfiguration.current.locales[0]
+    val peak = months.maxOf { it.second }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(126.dp)
+            .clearAndSetSemantics { },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        months.forEachIndexed { index, (month, amount) ->
+            val last = index == months.lastIndex
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+            ) {
+                val share = if (peak > 0) (amount / peak).toFloat() else 0f
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .fillMaxHeight(share.coerceAtLeast(.06f))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (last) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = .3f)
+                            },
+                        ),
+                )
+                Text(
+                    text = month.month.getDisplayName(java.time.format.TextStyle.SHORT, locale),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (last) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    color = if (last) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         }
     }
 }
@@ -357,15 +432,15 @@ private fun SpendBars(
     total: Double,
     modifier: Modifier = Modifier,
 ) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val mergedColor = MaterialTheme.colorScheme.outline
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         slices.forEach { slice ->
             val share = slice.share(total).toFloat()
+            val color = slice.category?.color ?: mergedColor
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -376,34 +451,23 @@ private fun SpendBars(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SliceMark(slice = slice)
-                    Text(text = slice.label, modifier = Modifier.fillMaxWidth(0.5f))
+                    GlowDot(color = color, size = 10.dp)
                     Text(
-                        text = slice.percentage(total),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = slice.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
                     )
-                    MoneyText(amount = slice.amount, style = MaterialTheme.typography.bodyMedium)
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .background(trackColor, RoundedCornerShape(4.dp)),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(share.coerceIn(0f, 1f))
-                            .height(8.dp)
-                            .background(
-                                slice.category?.color ?: mergedColor,
-                                RoundedCornerShape(4.dp),
-                            ),
+                    MoneyText(
+                        amount = slice.amount,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        rounded = true,
                     )
                 }
+                GlassBar(fraction = share, color = color, height = 8.dp)
             }
         }
     }

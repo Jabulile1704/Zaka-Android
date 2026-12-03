@@ -38,6 +38,8 @@ data class InsightsUiState(
     val style: BreakdownStyle = BreakdownStyle.DONUT,
     val canGoForward: Boolean = false,
     val loaded: Boolean = false,
+    /** The six months ending with this one, oldest first, for the trend bars. */
+    val recentMonths: List<Pair<YearMonth, Double>> = emptyList(),
 ) {
     /**
      * The difference from last month, in rands. Null when last month was
@@ -79,10 +81,15 @@ class InsightsViewModel(
                 // The previous month's total joins the same flatMapLatest for
                 // the reason the breakdown did: a separate flow would let the
                 // heading and the comparison disagree for a frame.
+                val trendMonths = (TREND_MONTHS - 1 downTo 0).map { month.minusMonths(it.toLong()) }
+                val trend = expenses.observeMonthTotals(trendMonths).map { totals ->
+                    trendMonths.zip(totals)
+                }
                 combine(
                     expenses.observeMonthBreakdown(month),
                     expenses.observeMonthTotal(month.minusMonths(1)),
-                ) { totals, previous -> totals to previous }.map { (totals, previous) ->
+                    trend,
+                ) { totals, previous, recent -> Triple(totals, previous, recent) }.map { (totals, previous, recent) ->
                     val total = totals.values.sum()
                     InsightsUiState(
                         month = month,
@@ -93,6 +100,7 @@ class InsightsViewModel(
                         style = style,
                         canGoForward = month < YearMonth.now(clock),
                         loaded = true,
+                        recentMonths = recent,
                     )
                 }
             }
@@ -127,6 +135,7 @@ class InsightsViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
+        private const val TREND_MONTHS = 6
 
         fun factory(
             expenses: ExpenseRepository,

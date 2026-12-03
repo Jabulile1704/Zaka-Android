@@ -1,5 +1,11 @@
 package com.jabulile.zaka.ui.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
@@ -42,11 +48,14 @@ import com.jabulile.zaka.core.ExpenseCategory
  * so a change of icon set is a change to this file and nothing else.
  */
 object ZakaIcons {
-    val Expenses: ImageVector = Icons.Filled.Receipt
+    val Expenses: ImageVector = stroked("Expenses", "M4 6h16M4 12h16M4 18h10")
     val Add: ImageVector = Icons.Filled.Add
-    val Budget: ImageVector = Icons.Filled.Savings
-    val Insights: ImageVector = Icons.Filled.PieChart
-    val Cards: ImageVector = Icons.Filled.CardMembership
+    val Budget: ImageVector = stroked("Budget", "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0 -16M12 4v8l5.5 5.5")
+    val Insights: ImageVector = stroked("Insights", "M5 20V10M12 20V4M19 20v-7")
+    val Cards: ImageVector = stroked("Cards", "M6 6h12a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3H6a3 3 0 0 1 -3 -3V9a3 3 0 0 1 3 -3zM3 10h18")
+    val Edit: ImageVector = stroked("Edit", "M4 20h4L19 9l-4 -4L4 16z")
+    val Brightness: ImageVector = stroked("Brightness", "M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0 -8")
+    val Back: ImageVector = stroked("Back", "M15 5l-7 7l7 7")
 
     val Delete: ImageVector = Icons.Filled.Delete
     val Export: ImageVector = Icons.Filled.FileDownload
@@ -76,4 +85,25 @@ object ZakaIcons {
         ExpenseCategory.PERSONAL_CARE -> Icons.Filled.Spa
         ExpenseCategory.OTHERS -> Icons.Filled.GridView
     }
+
+    /**
+     * The redesign's line icons: 24-unit paths, drawn as 2-unit round
+     * strokes, so the tab bar matches the concept stroke for stroke. Tinted
+     * like any other icon.
+     */
+    private fun stroked(name: String, pathData: String): ImageVector =
+        ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).addPath(
+            pathData = addPathNodes(pathData),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ).build()
 }

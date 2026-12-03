@@ -1,5 +1,6 @@
 package com.jabulile.zaka.ui
 
+import com.jabulile.zaka.ui.components.GlassCircleButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.selection.selectable
@@ -128,6 +129,10 @@ fun ZakaApp(
         CardCodeScreen(
             card = shownCard,
             onClose = { cardShown = null },
+            onEdit = {
+                cardShown = null
+                cardEdited = shownCard.id
+            },
             modifier = modifier.fillMaxSize(),
         )
         return
@@ -135,6 +140,11 @@ fun ZakaApp(
 
     val expensesViewModel: ExpensesViewModel =
         viewModel(factory = ExpensesViewModel.factory(expenses))
+    // The same BudgetViewModel the Budgets tab uses (same class, same key), so
+    // the Expenses header can measure the month against the budget.
+    val budgetModel: BudgetViewModel =
+        viewModel(factory = BudgetViewModel.factory(budgets, expenses, preferences))
+    val budgetState by budgetModel.state.collectAsStateWithLifecycle()
     val expensesState by expensesViewModel.state.collectAsStateWithLifecycle()
 
     // Deleting an expense is the one destructive thing the app does, so it
@@ -189,11 +199,6 @@ fun ZakaApp(
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Not on Expenses, which states the month in its own header,
-                // and not on Insights, whose whole job is to state it.
-                if (tab == ZakaTab.CARDS) {
-                    MonthToDate(total = expensesState.monthTotal)
-                }
                 GlassTabBar(selected = tab, onSelect = { tab = it })
             }
         },
@@ -207,6 +212,7 @@ fun ZakaApp(
                 modifier = content,
                 onExport = expensesViewModel::export,
                 onFilter = expensesViewModel::filterBy,
+                budget = budgetState.summary,
             )
 
             ZakaTab.BUDGET -> Budget(
@@ -359,16 +365,28 @@ private fun GlassSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
         shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
-        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .985f),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
+        Row(
             modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .semantics { heading() },
-        )
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.semantics { heading() },
+            )
+            GlassCircleButton(
+                icon = ZakaIcons.Close,
+                contentDescription = stringResource(R.string.sheet_close),
+                onClick = onDismiss,
+                modifier = Modifier.size(44.dp),
+            )
+        }
         content()
     }
 }

@@ -1,5 +1,14 @@
 package com.jabulile.zaka.ui.budget
 
+import com.jabulile.zaka.ui.components.CardLabel
+import com.jabulile.zaka.ui.components.GlassBar
+import com.jabulile.zaka.ui.components.GlassCircleButton
+import com.jabulile.zaka.ui.components.GlowDot
+import com.jabulile.zaka.ui.components.GoodNews
+import com.jabulile.zaka.ui.components.ScreenHeader
+import com.jabulile.zaka.ui.components.SectionLabel
+import com.jabulile.zaka.ui.components.ZakaIcons
+import com.jabulile.zaka.ui.components.monthAndYear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.shadow
@@ -127,6 +136,20 @@ fun BudgetScreen(
     }
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
+        item(key = "title") {
+            ScreenHeader(
+                eyebrow = monthAndYear(state.month),
+                title = stringResource(R.string.tab_budget),
+            ) {
+                if (state.unbudgeted.isNotEmpty()) {
+                    GlassCircleButton(
+                        icon = ZakaIcons.Add,
+                        contentDescription = stringResource(R.string.budget_add_another),
+                        onClick = { choosingCategory = true },
+                    )
+                }
+            }
+        }
         item(key = "header") {
             MonthHeader(state = state, onEditIncome = { editingIncome = true })
         }
@@ -134,23 +157,9 @@ fun BudgetScreen(
         if (state.summary.lines.isEmpty()) {
             item(key = "empty") { NoBudgetsYet() }
         } else {
-            item(key = "heading") { BudgetsHeading(count = state.summary.lines.size) }
+            item(key = "heading") { SectionLabel(stringResource(R.string.by_category)) }
             items(items = state.summary.lines, key = { it.category.raw }) { line ->
                 BudgetRow(line = line, onClick = { editingCategory = line.category })
-            }
-        }
-
-        item(key = "add") {
-            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                OutlinedButton(
-                    onClick = { choosingCategory = true },
-                    enabled = state.unbudgeted.isNotEmpty(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                ) {
-                    Text(stringResource(R.string.budget_add_another))
-                }
             }
         }
     }
@@ -162,113 +171,65 @@ private fun MonthHeader(
     onEditIncome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
     val summary = state.summary
-    Column(
+    val editLabel = stringResource(
+        if (summary.income > 0) R.string.budget_edit_income else R.string.budget_set_income,
+    )
+    val daysIn = (state.month.lengthOfMonth() - state.daysLeft).coerceAtLeast(1)
+    // The whole card is the way to set or change the income: it is the one
+    // number on it that is yours rather than worked out.
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp)
-            .glass()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+            .glass(shape = RoundedCornerShape(32.dp))
+            .clickable(onClickLabel = editLabel, onClick = onEditIncome)
+            .padding(22.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = state.month.month
-                    .getDisplayName(TextStyle.FULL, locale)
-                    .uppercase(locale),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { heading() },
-            )
-            TextButton(onClick = onEditIncome) {
-                Text(
-                    stringResource(
-                        if (summary.income > 0) R.string.budget_edit_income else R.string.budget_set_income,
-                    ),
-                )
-            }
-        }
-
         if (summary.income <= 0.0) {
-            // Without an income there is nothing to be left of, so the screen
-            // says what it needs rather than showing a zero and a full bar.
-            Text(
-                text = stringResource(R.string.budget_no_income),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MoneyText(
-                    amount = abs(summary.left),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = if (summary.isOverspent) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+            // Without an income there is nothing to be left of, so the card
+            // says what it needs rather than showing a zero and an empty ring.
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                CardLabel(stringResource(R.string.monthly_budget))
+                Text(
+                    text = stringResource(R.string.budget_no_income),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                UsedRing(
-                    fraction = summary.fraction,
-                    color = if (summary.isOverspent) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
+                Text(
+                    text = editLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Text(
-                text = if (summary.isOverspent) {
-                    stringResource(R.string.budget_over_income, Money.rounded(summary.income))
-                } else {
-                    stringResource(R.string.budget_left_of, Money.rounded(summary.income))
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            LinearProgressIndicator(
-                progress = { summary.fraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(999.dp)),
+        } else {
+            UsedRing(
+                fraction = summary.fraction,
                 color = if (summary.isOverspent) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.primary
                 },
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                gapSize = 0.dp,
-                drawStopIndicator = {},
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.budget_spent, Money.rounded(summary.spent)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CardLabel(stringResource(R.string.monthly_budget))
+                MoneyText(
+                    amount = summary.income,
+                    style = MaterialTheme.typography.headlineMedium,
+                    rounded = true,
                 )
                 Text(
-                    text = pluralStringResource(
-                        R.plurals.budget_days_left,
-                        state.daysLeft,
-                        state.daysLeft,
+                    text = stringResource(
+                        if (summary.isOverspent) R.string.budget_over_days else R.string.budget_left_days,
+                        Money.rounded(abs(summary.left)),
+                        daysIn,
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (summary.isOverspent) MaterialTheme.colorScheme.error else GoodNews,
                 )
             }
         }
@@ -307,7 +268,7 @@ private fun BudgetRow(line: BudgetLine, onClick: () -> Unit, modifier: Modifier 
     val tint = when {
         line.isOver -> MaterialTheme.colorScheme.error
         line.isNearlyGone -> ZakaColors.warning
-        else -> MaterialTheme.colorScheme.primary
+        else -> line.category.color
     }
     val spoken = stringResource(
         R.string.budget_row_description,
@@ -320,12 +281,12 @@ private fun BudgetRow(line: BudgetLine, onClick: () -> Unit, modifier: Modifier 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 7.dp)
             .glass(shape = RoundedCornerShape(22.dp), elevation = 4.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .padding(16.dp)
             .clearAndSetSemantics { contentDescription = spoken },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -336,42 +297,34 @@ private fun BudgetRow(line: BudgetLine, onClick: () -> Unit, modifier: Modifier 
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .shadow(6.dp, CircleShape, ambientColor = line.category.color, spotColor = line.category.color)
-                        .clip(CircleShape)
-                        .background(line.category.color),
+                GlowDot(color = line.category.color)
+                Text(
+                    text = line.category.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
                 )
-                Text(line.category.label, style = MaterialTheme.typography.bodyLarge)
             }
-            Text(
-                text = note,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (line.isOver) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = Money.rounded(line.spent),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = " / ${Money.rounded(line.budget)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
-        LinearProgressIndicator(
-            progress = { line.fraction },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(999.dp)),
-            color = tint,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
-        )
+        GlassBar(fraction = line.fraction, color = tint)
 
         Text(
-            text = stringResource(
-                R.string.budget_of,
-                Money.rounded(line.spent),
-                Money.rounded(line.budget),
-            ),
+            text = note,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            color = if (line.isOver) MaterialTheme.colorScheme.error else GoodNews,
         )
     }
 }
@@ -411,14 +364,17 @@ private fun UsedRing(
 ) {
     val track = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f)
     val percent = (fraction.coerceIn(0f, 1f) * 100).roundToInt()
+    val spokenRing = stringResource(R.string.budget_ring_description, percent)
     Box(
         modifier = modifier
-            .size(76.dp)
-            .clearAndSetSemantics { },
+            .size(112.dp)
+            .clearAndSetSemantics {
+                contentDescription = spokenRing
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.size(76.dp)) {
-            val stroke = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+        Canvas(modifier = Modifier.size(112.dp)) {
+            val stroke = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
             val inset = stroke.width / 2
             val arcSize = Size(size.width - stroke.width, size.height - stroke.width)
             drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = stroke)
@@ -434,7 +390,7 @@ private fun UsedRing(
         }
         Text(
             text = "$percent%",
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.ExtraBold,
         )
     }

@@ -1,12 +1,34 @@
 package com.jabulile.zaka.ui.form
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.jabulile.zaka.ui.components.CardLabel
+import com.jabulile.zaka.ui.theme.Inter
+import com.jabulile.zaka.ui.theme.color
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +50,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -76,29 +97,37 @@ fun ExpenseFormScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        OutlinedTextField(
-            value = state.amountText,
-            onValueChange = onAmountChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(amountFocus),
-            label = { Text(stringResource(R.string.form_amount)) },
-            prefix = { Text(Money.SYMBOL) },
-            textStyle = MaterialTheme.typography.headlineMedium,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            supportingText = { Text(stringResource(R.string.form_amount_hint)) },
-        )
-
-        DateField(date = state.date, onPick = { picking = true })
-
-        OutlinedTextField(
-            value = state.note,
-            onValueChange = onNoteChange,
+        // The amount is the point of the form, so it is drawn big and
+        // centred, the way the redesign shows it.
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.form_note)) },
-            singleLine = true,
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CardLabel(stringResource(R.string.form_amount))
+            TextField(
+                value = state.amountText,
+                onValueChange = onAmountChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(amountFocus),
+                prefix = { Text(Money.SYMBOL, style = AmountStyle) },
+                textStyle = AmountStyle.copy(textAlign = TextAlign.Center),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+            )
+            Text(
+                text = stringResource(R.string.form_amount_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
 
         Text(
             text = stringResource(R.string.form_category),
@@ -108,9 +137,22 @@ fun ExpenseFormScreen(
         )
         CategoryGrid(selected = state.category, onChoose = onCategoryChange)
 
+        OutlinedTextField(
+            value = state.note,
+            onValueChange = onNoteChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.form_note)) },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+        )
+
+        DateField(date = state.date, onPick = { picking = true })
+
         Button(
             onClick = onSave,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(58.dp),
             enabled = state.canSave,
         ) {
             Text(
@@ -155,7 +197,13 @@ private fun DateField(
     modifier: Modifier = Modifier,
 ) {
     val formatter = remember { DateTimeFormatter.ofPattern("EEE d MMM yyyy") }
-    OutlinedButton(onClick = onPick, modifier = modifier.fillMaxWidth()) {
+    OutlinedButton(
+        onClick = onPick,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = RoundedCornerShape(16.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -210,36 +258,67 @@ private fun DateChooser(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryGrid(
     selected: ExpenseCategory,
     onChoose: (ExpenseCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Two per row, rather than a lazy grid: eighteen chips do not need laziness,
-    // and a lazy grid inside a scrolling column is a fight not worth having.
-    Column(
+    // Pills that wrap, each with its category's glowing dot, as in the
+    // redesign. Eighteen of them do not need a lazy grid.
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ExpenseCategory.entries.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { category ->
-                    FilterChip(
-                        selected = category == selected,
-                        onClick = { onChoose(category) },
-                        label = { Text(category.label) },
-                        modifier = Modifier.weight(1f),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = ZakaIcons.of(category),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
+        ExpenseCategory.entries.forEach { category ->
+            val isSelected = category == selected
+            Row(
+                modifier = Modifier
+                    .height(44.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isSelected) category.color.copy(alpha = .16f) else Color.White.copy(alpha = .5f),
                     )
-                }
+                    .border(
+                        width = if (isSelected) 1.5.dp else 1.dp,
+                        color = if (isSelected) {
+                            category.color
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
+                        shape = CircleShape,
+                    )
+                    .selectable(
+                        selected = isSelected,
+                        onClick = { onChoose(category) },
+                        role = Role.RadioButton,
+                    )
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(category.color, CircleShape),
+                )
+                Text(
+                    text = category.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                )
             }
         }
     }
 }
+
+/** The big, heavy figures the amount is typed in. */
+private val AmountStyle = TextStyle(
+    fontFamily = Inter,
+    fontSize = 52.sp,
+    lineHeight = 60.sp,
+    fontWeight = FontWeight.ExtraBold,
+    letterSpacing = (-1.5).sp,
+)

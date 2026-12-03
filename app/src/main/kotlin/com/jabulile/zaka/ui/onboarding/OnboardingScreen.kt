@@ -1,5 +1,7 @@
 package com.jabulile.zaka.ui.onboarding
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.sp
 import com.jabulile.zaka.ui.components.glass
 import com.jabulile.zaka.ui.components.zakaGlow
 import androidx.activity.compose.BackHandler
@@ -94,6 +96,11 @@ fun OnboardingScreen(
     val last = index == Pages.lastIndex
 
     BackHandler(enabled = index > 0) { index -= 1 }
+    val progressText = if (last) {
+        stringResource(R.string.tutorial_shown_once)
+    } else {
+        stringResource(R.string.tutorial_progress, index + 1, Pages.size)
+    }
 
     Scaffold(
         modifier = modifier
@@ -135,13 +142,14 @@ fun OnboardingScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.Start,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(width = 196.dp, height = 290.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .size(width = 260.dp, height = 300.dp)
                             .glass(shape = RoundedCornerShape(32.dp))
                             .background(current.tint.copy(alpha = .55f))
                             .clearAndSetSemantics { contentDescription = "" },
@@ -154,16 +162,20 @@ fun OnboardingScreen(
 
                     Text(
                         text = stringResource(current.headingRes),
+                        fontSize = 32.sp,
+                        lineHeight = 37.sp,
+                        letterSpacing = (-0.5).sp,
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Start,
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = stringResource(current.bodyRes),
                         style = MaterialTheme.typography.bodyLarge,
+                        lineHeight = 26.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Start,
                     )
 
                     if (current.offersQuickAccess) {
@@ -173,73 +185,50 @@ fun OnboardingScreen(
                 }
             }
 
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                    .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clearAndSetSemantics {
-                        contentDescription = ""
+                        contentDescription = progressText
                     },
                 ) {
                     Pages.indices.forEach { dot ->
                         Box(
                             modifier = Modifier
-                                .height(7.dp)
-                                .width(if (dot == index) 22.dp else 7.dp)
+                                .height(8.dp)
+                                .width(if (dot == index) 26.dp else 8.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    when {
-                                        dot == index -> MaterialTheme.colorScheme.primary
-                                        dot < index -> MaterialTheme.colorScheme.primary.copy(alpha = .4f)
-                                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                                    if (dot == index) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .25f)
                                     },
                                 ),
                         )
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Button(
+                    onClick = { if (last) onFinished() else index += 1 },
+                    modifier = Modifier.height(58.dp),
+                    contentPadding = PaddingValues(horizontal = 30.dp),
                 ) {
-                    if (index > 0) {
-                        OutlinedButton(
-                            onClick = { index -= 1 },
-                            modifier = Modifier.height(50.dp),
-                        ) {
-                            Text(stringResource(R.string.tutorial_back))
-                        }
-                    }
-                    Button(
-                        onClick = { if (last) onFinished() else index += 1 },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
-                    ) {
-                        Text(
-                            stringResource(
-                                if (last) R.string.tutorial_start else R.string.tutorial_next,
-                            ),
-                        )
-                    }
+                    Text(
+                        text = stringResource(
+                            if (last) R.string.tutorial_start else R.string.tutorial_next,
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
-
-                Text(
-                    text = if (last) {
-                        stringResource(R.string.tutorial_shown_once)
-                    } else {
-                        stringResource(R.string.tutorial_progress, index + 1, Pages.size)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
