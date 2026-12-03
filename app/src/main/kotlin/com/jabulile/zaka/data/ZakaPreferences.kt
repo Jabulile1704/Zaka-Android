@@ -1,6 +1,9 @@
 package com.jabulile.zaka.data
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** Which way the insights breakdown is drawn. */
 enum class BreakdownStyle(val raw: String) {
@@ -53,10 +56,26 @@ class ZakaPreferences(context: Context) {
      * that produces a headline figure one rand out and no way to explain it.
      */
     var monthlyIncome: Double
-        get() = preferences.getString(KEY_MONTHLY_INCOME, null)?.toDoubleOrNull() ?: 0.0
+        get() = income.value
         set(value) {
             preferences.edit().putString(KEY_MONTHLY_INCOME, value.toString()).apply()
+            income.value = value
         }
+
+    private val income = MutableStateFlow(
+        preferences.getString(KEY_MONTHLY_INCOME, null)?.toDoubleOrNull() ?: 0.0,
+    )
+
+    /**
+     * The income as a flow, because two screens now show it.
+     *
+     * Budget owns the figure and Expenses draws a bar against it. Having each
+     * read [monthlyIncome] when its own flow happened to restart meant setting
+     * an income on one tab and finding the other still showing the old one.
+     * One flow, held for the life of the process, so both see the same number
+     * the moment it changes.
+     */
+    val monthlyIncomeFlow: StateFlow<Double> = income.asStateFlow()
 
     private companion object {
         const val FILE_NAME = "zaka"

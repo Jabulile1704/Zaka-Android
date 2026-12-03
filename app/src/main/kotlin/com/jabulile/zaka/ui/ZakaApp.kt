@@ -170,7 +170,7 @@ fun ZakaApp(
     }
 
     val expensesViewModel: ExpensesViewModel =
-        viewModel(factory = ExpensesViewModel.factory(expenses))
+        viewModel(factory = ExpensesViewModel.factory(expenses, preferences))
     val expensesState by expensesViewModel.state.collectAsStateWithLifecycle()
 
     // Deleting an expense is the one destructive thing the app does, so it

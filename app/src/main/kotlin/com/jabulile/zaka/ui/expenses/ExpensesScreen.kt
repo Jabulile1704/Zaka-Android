@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -49,6 +50,7 @@ import com.jabulile.zaka.ui.components.CategoryDot
 import com.jabulile.zaka.ui.components.MoneyText
 import com.jabulile.zaka.ui.components.ZakaIcons
 import com.jabulile.zaka.ui.theme.GlassSurface
+import com.jabulile.zaka.ui.theme.ZakaColors
 import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlin.math.abs
@@ -177,6 +179,10 @@ private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
                     }
                 }
 
+                if (state.hasIncome) {
+                    IncomeBar(state = state)
+                }
+
                 if (state.recentMonths.size > 1) {
                     MonthTrend(
                         totals = state.recentMonths,
@@ -187,6 +193,69 @@ private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * The month's spending against the month's income.
+ *
+ * Only drawn once an income has been set on the Budget tab. Without one there
+ * is nothing to be a fraction of, and a bar against an assumed figure would
+ * be worse than no bar: it would be a number the app made up.
+ *
+ * Amber before the end rather than at it. A bar that stays calm until the
+ * money is gone tells you at the one moment it is too late to act on.
+ */
+@Composable
+private fun IncomeBar(state: ExpensesUiState, modifier: Modifier = Modifier) {
+    val over = state.isOverIncome
+    val share = state.incomeFraction
+    val colour = when {
+        over -> MaterialTheme.colorScheme.error
+        share >= NEARLY_GONE -> ZakaColors.warning
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val note = if (over) {
+        stringResource(R.string.income_over_by, Money.rounded(-state.incomeLeft))
+    } else {
+        stringResource(R.string.income_left_of, Money.rounded(state.incomeLeft))
+    }
+    val spoken = stringResource(
+        R.string.income_bar_description,
+        Money.string(state.monthTotal),
+        Money.string(state.monthlyIncome),
+        note,
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = spoken },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        LinearProgressIndicator(
+            progress = { share },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(RoundedCornerShape(999.dp)),
+            color = colour,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
+        Text(
+            text = note,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (over) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+/** Where the bar turns amber: four fifths of the income gone. */
+private const val NEARLY_GONE = 0.8f
 
 /**
  * Six bars, the last one this month.

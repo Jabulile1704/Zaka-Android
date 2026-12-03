@@ -152,4 +152,7 @@
     <string name="budget_ring_left">left</string>
     <string name="budget_ring_over">over</string>
     <string name="card_brightness_boosted">Brightness boosted</string>
+    <string name="income_left_of">%1$s left this month</string>
+    <string name="income_over_by">%1$s over your income</string>
+    <string name="income_bar_description">Spent %1$s of %2$s. %3$s</string>
 </resources>
