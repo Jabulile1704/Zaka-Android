@@ -14,7 +14,6 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -48,9 +47,9 @@ class BudgetViewModel(
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val clock: Clock = Clock.system(zone),
 ) : ViewModel() {
-    // Seeded from storage and then kept here, so an edit shows immediately
-    // rather than waiting for a round trip through SharedPreferences.
-    private val income = MutableStateFlow(preferences.monthlyIncome)
+    // The preferences' own flow, not a copy held here: the expenses screen
+    // draws a bar against the same figure, and two copies of it drift.
+    private val income = preferences.monthlyIncomeFlow
 
     val state: StateFlow<BudgetUiState> =
         flow {
@@ -86,9 +85,7 @@ class BudgetViewModel(
         )
 
     fun setIncome(amount: Double) {
-        val cleaned = amount.coerceAtLeast(0.0)
-        preferences.monthlyIncome = cleaned
-        income.value = cleaned
+        preferences.monthlyIncome = amount.coerceAtLeast(0.0)
     }
 
     /** Sets a budget, or clears it when the amount is nothing. */

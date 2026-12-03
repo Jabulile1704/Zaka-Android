@@ -1,9 +1,15 @@
 package com.jabulile.zaka.ui.expenses
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.CircleShape
+import com.jabulile.zaka.ui.components.LineIcons
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,16 +17,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -42,13 +51,23 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.jabulile.zaka.ui.components.MoneyFigure
+import com.jabulile.zaka.ui.components.ScreenHeader
+import com.jabulile.zaka.ui.components.ZakaType
+import java.time.format.DateTimeFormatter
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.DayGroup
 import com.jabulile.zaka.core.Expense
 import com.jabulile.zaka.core.Money
-import com.jabulile.zaka.ui.components.CategoryMark
+import com.jabulile.zaka.ui.components.CategoryDot
 import com.jabulile.zaka.ui.components.MoneyText
 import com.jabulile.zaka.ui.components.ZakaIcons
+import com.jabulile.zaka.ui.theme.GlassSurface
+import com.jabulile.zaka.ui.theme.ZakaColors
 import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlin.math.abs
@@ -72,7 +91,21 @@ fun ExpensesScreen(
         return
     }
 
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        // The navigation bar floats clear of the bottom edge and the add
+        // button sits above it, so the last row needs room to be scrolled out
+        // from under both rather than stopping behind them.
+        contentPadding = PaddingValues(bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item(key = "title") {
+            val locale = LocalConfiguration.current.locales[0]
+            ScreenHeader(
+                title = stringResource(R.string.tab_expenses),
+                subtitle = state.today.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)),
+            )
+        }
         item(key = "header") { MonthHeader(state = state) }
         item(key = "filters") {
             FilterRow(selected = state.filter, onFilter = onFilter)
@@ -80,13 +113,11 @@ fun ExpensesScreen(
 
         state.visibleDays.forEach { day ->
             item(key = "day-${day.day}") {
-                DayHeading(day = day, today = state.today)
-            }
-            items(items = day.expenses, key = { it.id }) { expense ->
-                ExpenseRow(
-                    expense = expense,
-                    onEdit = { onEdit(expense.id) },
-                    onDelete = { onDelete(expense.id) },
+                DayCard(
+                    day = day,
+                    today = state.today,
+                    onEdit = onEdit,
+                    onDelete = onDelete,
                 )
             }
         }
@@ -100,129 +131,198 @@ fun ExpensesScreen(
 }
 
 /**
- * The month, its total, the rate it is going at, and six months of shape.
+ * The month's spending, as the design's first panel: the figure, what is left
+ * of the income, and a bar of how much has gone.
  *
- * All of this was already in the app and only the total was stated, in
- * thirteen-point type in the strip above the tabs. A tracker whose headline
- * number is its smallest number has its priorities the wrong way round.
+ * The six-month trend that used to sit here is on Insights now, where the
+ * design puts it, labelled.
  */
 @Composable
 private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
-    val change = state.monthChange
-    Column(
+    val label = stringResource(R.string.spent_this_month)
+    GlassSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
+        shape = RoundedCornerShape(28.dp),
     ) {
-        // Read through LocalConfiguration, not Locale.getDefault(): the
-        // static read is invisible to composition, so the heading would keep
-        // last locale's month name until something else happened to redraw it.
-        val locale = LocalConfiguration.current.locales[0]
-        Text(
-            text = state.today.month
-                .getDisplayName(TextStyle.FULL, locale)
-                .uppercase(locale),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { heading() },
-        )
-
-        MoneyText(
-            amount = state.monthTotal,
-            style = MaterialTheme.typography.displaySmall,
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
-                style = MaterialTheme.typography.bodyMedium,
+                text = label.uppercase(LocalConfiguration.current.locales[0]),
+                style = ZakaType.overline,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (change != null) {
-                Text("·", color = MaterialTheme.colorScheme.outline)
+            MoneyFigure(
+                amount = state.monthTotal,
+                style = ZakaType.figure(size = 40),
+                centsStyle = SpanStyle(
+                    fontSize = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+            if (state.hasIncome) {
+                IncomeBar(state = state)
+            } else {
                 Text(
-                    text = stringResource(
-                        if (change >= 0) R.string.month_change_up else R.string.month_change_down,
-                        abs(change * 100).roundToInt(),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-
-        if (state.recentMonths.size > 1) {
-            MonthTrend(
-                totals = state.recentMonths,
-                modifier = Modifier.padding(top = 2.dp),
-            )
         }
     }
 }
 
 /**
- * Six bars, the last one this month.
+ * What is left of the income, then the bar. Only drawn once an income has
+ * been set on the Budgets tab: without one there is nothing to be a fraction
+ * of, and a bar against an assumed figure would be a number the app made up.
  *
- * Deliberately unlabelled. It is there to answer "is this month unusual?" at
- * a glance, and axis labels on a 34dp chart would be unreadable and would
- * invite it to be read as data, which the Insights tab does properly.
+ * Amber at four fifths, red past the end: a bar that stays calm until the
+ * money is gone tells you at the one moment it is too late to act on.
  */
 @Composable
-private fun MonthTrend(totals: List<Double>, modifier: Modifier = Modifier) {
-    val peak = totals.maxOrNull() ?: 0.0
-    val description = stringResource(R.string.month_trend_description, totals.size)
-    Row(
+private fun IncomeBar(state: ExpensesUiState, modifier: Modifier = Modifier) {
+    val over = state.isOverIncome
+    val share = state.incomeFraction
+    val colour = when {
+        over -> ZakaColors.overBar
+        share >= NEARLY_GONE -> ZakaColors.warning
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val note = if (over) {
+        stringResource(
+            R.string.income_over_by_of,
+            Money.rounded(-state.incomeLeft),
+            Money.rounded(state.monthlyIncome),
+        )
+    } else {
+        stringResource(
+            R.string.income_left_of_your,
+            Money.rounded(state.incomeLeft),
+            Money.rounded(state.monthlyIncome),
+        )
+    }
+    val spoken = stringResource(
+        R.string.income_bar_description,
+        Money.string(state.monthTotal),
+        Money.string(state.monthlyIncome),
+        note,
+    )
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp)
-            .clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.Bottom,
+            .clearAndSetSemantics { contentDescription = spoken },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        totals.forEachIndexed { index, total ->
-            val share = if (peak > 0) (total / peak).toFloat() else 0f
+        Text(
+            text = note,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (over) ZakaColors.overText else ZakaColors.goodText,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .background(
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f),
+                    RoundedCornerShape(4.dp),
+                ),
+        ) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    // A month with nothing in it still gets a sliver, so the
-                    // row reads as six months rather than as four.
-                    .fillMaxHeight(share.coerceAtLeast(.06f))
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(
-                        if (index == totals.lastIndex) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                    ),
+                    .fillMaxWidth(share)
+                    .height(8.dp)
+                    .background(colour, RoundedCornerShape(4.dp)),
             )
         }
     }
 }
 
+/** Where the bar turns amber: four fifths of the income gone. */
+private const val NEARLY_GONE = 0.8f
+
+/**
+ * One Filter button in place of three chips. It says which filter is on, and
+ * tapping it opens the choices; the list underneath gets the row back.
+ */
 @Composable
 private fun FilterRow(
     selected: ExpenseFilter,
     onFilter: (ExpenseFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    var open by remember { mutableStateOf(false) }
+    val filterLabel = stringResource(R.string.filter_button)
+    val current = stringResource(selected.labelRes())
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentAlignment = Alignment.TopEnd,
     ) {
-        ExpenseFilter.entries.forEach { choice ->
-            FilterChip(
-                selected = choice == selected,
-                onClick = { onFilter(choice) },
-                label = { Text(stringResource(choice.labelRes())) },
-            )
+        Box {
+        GlassSurface(
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = filterLabel) { open = true }
+                .semantics { contentDescription = "$filterLabel, $current" },
+            shape = CircleShape,
+            elevation = 2.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .height(40.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    LineIcons.Expenses,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(filterLabel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "· $current",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            ExpenseFilter.entries.forEach { choice ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(choice.labelRes()),
+                            fontWeight = if (choice == selected) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    trailingIcon = if (choice == selected) {
+                        { Icon(Icons.Default.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        onFilter(choice)
+                        open = false
+                    },
+                )
+            }
+        }
         }
     }
 }
@@ -274,6 +374,54 @@ private fun ExportRow(onExport: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * One day: its date and total as a heading, its expenses on one pane of glass.
+ *
+ * The day used to be a sticky-ish heading followed by loose rows separated by
+ * dividers. Grouping each day onto its own panel is what makes the list read
+ * as a stack of days rather than as one long ledger, and it means the dividers
+ * can go: the edge of the glass already says where a day ends.
+ *
+ * One list item rather than one per expense, so the panel can be drawn as a
+ * single rounded surface. A day holds a handful of rows, so nothing is lost by
+ * composing them together.
+ */
+@Composable
+private fun DayCard(
+    day: DayGroup,
+    today: LocalDate,
+    onEdit: (Long) -> Unit,
+    onDelete: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DayHeading(day = day, today = today)
+        GlassSurface(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                day.expenses.forEachIndexed { index, expense ->
+                    ExpenseRow(
+                        expense = expense,
+                        onEdit = { onEdit(expense.id) },
+                        onDelete = { onDelete(expense.id) },
+                    )
+                    if (index < day.expenses.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DayHeading(
     day: DayGroup,
@@ -284,27 +432,22 @@ private fun DayHeading(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 4.dp)
             // One announcement for the heading, not two unrelated fragments.
             .clearAndSetSemantics {
                 heading()
                 contentDescription = "$title, ${Money.string(day.total)}"
             },
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The day's name only, as the design has it. Its total is still read
+        // out with the heading, for anyone listening rather than looking.
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        MoneyText(
-            amount = day.total,
-            style = MaterialTheme.typography.titleMedium,
+            style = ZakaType.section,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -358,34 +501,57 @@ private fun ExpenseRow(
         // too easy to lose an expense to.
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
-        backgroundContent = { DeleteBackground() },
+        backgroundContent = {
+            // Only while the row is actually being pushed. The row used to be
+            // an opaque ListItem, which hid this; on glass the row is
+            // transparent, so a bin icon drawn at rest showed through every
+            // row in the list, on top of the amount.
+            if (swipe.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                DeleteBackground()
+            }
+        },
     ) {
-        ListItem(
+        // Not a ListItem: that paints an opaque container, which would put a
+        // solid band over the glass it is sitting on. The row is laid out by
+        // hand so the panel shows through it.
+        Row(
             modifier = Modifier
+                .fillMaxWidth()
                 .clickable(
                     onClickLabel = stringResource(R.string.expense_edit_action),
                     onClick = onEdit,
                 )
-                .semantics { customActions = rowActions },
-            headlineContent = { Text(expense.title) },
-            // Only when there is a note to be the headline. Without this an
-            // expense with no note reads "Airtime" above "Airtime".
-            supportingContent = if (expense.hasNote) {
-                { Text(expense.category.label) }
-            } else {
-                null
-            },
-            leadingContent = { CategoryMark(category = expense.category) },
-            trailingContent = {
-                MoneyText(
-                    amount = expense.amount,
-                    style = MaterialTheme.typography.titleMedium,
+                .semantics { customActions = rowActions }
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CategoryDot(category = expense.category)
+            Spacer(Modifier.width(8.dp))
+            // The category first and the note under it, as the design sets
+            // the row: the category is what the eye scans a day for.
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = expense.category.label,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        )
+                if (expense.hasNote) {
+                    Text(
+                        text = expense.note,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            MoneyText(
+                amount = expense.amount,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+        }
     }
 }
 

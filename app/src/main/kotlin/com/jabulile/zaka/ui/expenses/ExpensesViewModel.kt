@@ -10,6 +10,7 @@ import com.jabulile.zaka.core.CsvFile
 import com.jabulile.zaka.core.DayGroup
 import com.jabulile.zaka.core.Expense
 import com.jabulile.zaka.data.ExpenseRepository
+import com.jabulile.zaka.data.ZakaPreferences
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
@@ -17,9 +18,11 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -76,7 +79,34 @@ data class ExpensesUiState(
     val export: CsvFile? = null,
     /** The expense just deleted, while undoing it is still offered. */
     val undoable: Expense? = null,
+    /**
+     * What comes in each month, as set on the Budget tab, or zero when it has
+     * not been said. The headline figure is drawn against it.
+     */
+    val monthlyIncome: Double = 0.0,
 ) {
+    /** Whether there is an income to draw the month's spending against. */
+    val hasIncome: Boolean
+        get() = monthlyIncome > 0.0
+
+    /**
+     * How much of the month's income has gone, from 0 to 1.
+     *
+     * Clamped at the top: past the income the bar is full and the figure
+     * beside it says by how much. A bar that could run past its own end would
+     * have to be drawn at some arbitrary scale, and the one thing it has to
+     * say — that there is none left — it already says at full.
+     */
+    val incomeFraction: Float
+        get() = if (hasIncome) (monthTotal / monthlyIncome).toFloat().coerceIn(0f, 1f) else 0f
+
+    /** What is left of the income. Negative once it has been overspent. */
+    val incomeLeft: Double
+        get() = monthlyIncome - monthTotal
+
+    val isOverIncome: Boolean
+        get() = hasIncome && monthTotal > monthlyIncome
+
     /**
      * What the list draws: [days] narrowed by [filter].
      *
@@ -116,6 +146,14 @@ class ExpensesViewModel(
     private val expenses: ExpenseRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val clock: Clock = Clock.system(zone),
+    /**
+     * The monthly income, from the preferences' own flow.
+     *
+     * A flow rather than the [ZakaPreferences] object: this view model has no
+     * other use for preferences, and taking the figure itself keeps it
+     * testable without a Context.
+     */
+    private val income: Flow<Double> = flowOf(0.0),
 ) : ViewModel() {
     /**
      * The date is read inside the flow, not when this view model is built.
@@ -147,7 +185,18 @@ class ExpensesViewModel(
                     pending,
                     undoable,
                     filter,
-                ) { days, totals, export, undoable, filter ->
+                    // Sixth flow: combine is typed up to five, so the income
+                    // joins through a nested one.
+                    income,
+                ) { values ->
+                    @Suppress("UNCHECKED_CAST")
+                    val days = values[0] as List<DayGroup>
+                    @Suppress("UNCHECKED_CAST")
+                    val totals = values[1] as List<Double>
+                    val export = values[2] as CsvFile?
+                    val undoable = values[3] as Expense?
+                    val filter = values[4] as ExpenseFilter
+                    val income = values[5] as Double
                     ExpensesUiState(
                         days = days,
                         filter = filter,
@@ -158,6 +207,7 @@ class ExpensesViewModel(
                         loaded = true,
                         export = export,
                         undoable = undoable,
+                        monthlyIncome = income,
                     )
                 },
             )
@@ -219,8 +269,16 @@ class ExpensesViewModel(
         /** This month and the five before it: enough to see a shape. */
         private const val MONTHS_OF_CONTEXT = 6
 
-        fun factory(expenses: ExpenseRepository): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ExpensesViewModel(expenses) }
+        fun factory(
+            expenses: ExpenseRepository,
+            preferences: ZakaPreferences,
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                ExpensesViewModel(
+                    expenses = expenses,
+                    income = preferences.monthlyIncomeFlow,
+                )
+            }
         }
     }
 }

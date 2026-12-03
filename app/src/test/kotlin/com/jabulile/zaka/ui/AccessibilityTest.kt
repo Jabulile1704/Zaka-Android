@@ -88,7 +88,6 @@ class AccessibilityTest {
                     state = insightsState(),
                     onPrevious = {},
                     onNext = {},
-                    onStyle = {},
                 )
             }
         }
@@ -105,7 +104,6 @@ class AccessibilityTest {
                     state = insightsState(),
                     onPrevious = {},
                     onNext = {},
-                    onStyle = {},
                 )
             }
         }

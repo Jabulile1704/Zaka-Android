@@ -2,85 +2,89 @@ package com.jabulile.zaka.ui.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jabulile.zaka.R
-import com.jabulile.zaka.ui.cards.CardsQuickAccess
+import com.jabulile.zaka.ui.components.LineIcons
+import com.jabulile.zaka.ui.theme.GlassSurface
+import com.jabulile.zaka.ui.theme.WarmOrbs
+import com.jabulile.zaka.ui.theme.ZakaBackdrop
 
-/** One page of the tutorial. */
-private data class Page(
-    val headingRes: Int,
-    val bodyRes: Int,
-    val tint: Color,
-    val art: OnboardingArt,
-    /** Set on the one page that asks the user to turn something on. */
-    val offersQuickAccess: Boolean = false,
-)
+private val Brand = Color(0xFF7A5A12)
+// Read from the theme, not fixed, so the text stays readable on the dark
+// backdrop the dark theme draws.
+private val Ink: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface
+private val Muted: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+
+private enum class Art { LOG, INSIGHTS, BUDGET, CARDS }
+
+private data class Page(val headingRes: Int, val bodyRes: Int, val art: Art)
 
 private val Pages = listOf(
-    Page(R.string.tutorial_welcome_heading, R.string.tutorial_welcome_body, Color(0xFFEFE9DC), OnboardingArt.COIN),
-    Page(R.string.tutorial_log_heading, R.string.tutorial_log_body, Color(0xFFF2E8D4), OnboardingArt.AMOUNT),
-    Page(R.string.tutorial_insights_heading, R.string.tutorial_insights_body, Color(0xFFDCEBE2), OnboardingArt.DONUT),
-    Page(R.string.tutorial_cards_heading, R.string.tutorial_cards_body, Color(0xFFF4E6DC), OnboardingArt.BARCODE),
-    Page(
-        R.string.tutorial_reach_heading,
-        R.string.tutorial_reach_body,
-        Color(0xFFE8E4F4),
-        OnboardingArt.TILE,
-        offersQuickAccess = true,
-    ),
-    Page(R.string.tutorial_private_heading, R.string.tutorial_private_body, Color(0xFFDDEBE3), OnboardingArt.LOCK),
+    Page(R.string.tutorial_log_heading, R.string.tutorial_log_body, Art.LOG),
+    Page(R.string.tutorial_insights_heading, R.string.tutorial_insights_body, Art.INSIGHTS),
+    Page(R.string.tutorial_budget_heading, R.string.tutorial_budget_body, Art.BUDGET),
+    Page(R.string.tutorial_cards_heading, R.string.tutorial_cards_body, Art.CARDS),
 )
 
 /**
- * The tutorial a first-time user sees once, before the app.
+ * The four pages a first-time user sees once, as the design draws them: art,
+ * a heading and a line of text, then the step dots and one button.
  *
- * Five pages, and Skip is present on every one of them and reachable first.
- * A tutorial you cannot leave is a wall, and the people most likely to want
- * out are the ones who already know what an expense tracker is.
- *
- * [onFinished] is called when the last page is accepted or Skip is pressed;
- * the caller is responsible for remembering that it happened.
+ * Skip sits top right on every page but the last, where the button itself
+ * finishes. [onFinished] is called either way; the caller remembers it.
  */
 @Composable
 fun OnboardingScreen(
@@ -88,212 +92,258 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     var index by rememberSaveable { mutableIntStateOf(0) }
-    val page = Pages[index]
     val last = index == Pages.lastIndex
 
     BackHandler(enabled = index > 0) { index -= 1 }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    ZakaBackdrop(modifier = modifier, orbs = WarmOrbs) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(insets),
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 24.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
                 if (!last) {
                     TextButton(onClick = onFinished) {
-                        Text(stringResource(R.string.tutorial_skip))
+                        Text(
+                            stringResource(R.string.tutorial_skip),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Muted,
+                        )
                     }
-                } else {
-                    Spacer(Modifier.height(48.dp))
                 }
             }
 
             AnimatedContent(
                 targetState = index,
-                transitionSpec = {
-                    (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 12 })
-                        .togetherWith(fadeOut(tween(120)))
-                },
-                label = "tutorial page",
+                transitionSpec = { fadeIn(tween(240)).togetherWith(fadeOut(tween(120))) },
+                label = "onboarding page",
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
             ) { shown ->
-                val current = Pages[shown]
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                val page = Pages[shown]
+                Column(modifier = Modifier.fillMaxSize()) {
                     Box(
                         modifier = Modifier
-                            .size(width = 196.dp, height = 290.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(current.tint)
-                            .clearAndSetSemantics { contentDescription = "" },
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .clearAndSetSemantics { },
                         contentAlignment = Alignment.Center,
                     ) {
-                        OnboardingArtwork(current.art)
+                        when (page.art) {
+                            Art.LOG -> LogArt()
+                            Art.INSIGHTS -> InsightsArt()
+                            Art.BUDGET -> BudgetArt()
+                            Art.CARDS -> CardsArt()
+                        }
                     }
-
-                    Spacer(Modifier.height(28.dp))
-
                     Text(
-                        text = stringResource(current.headingRes),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
+                        text = stringResource(page.headingRes),
+                        fontSize = 32.sp,
+                        lineHeight = 37.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp,
+                        color = Ink,
+                        modifier = Modifier
+                            .padding(top = 12.dp)
+                            .semantics { heading() },
                     )
-                    Spacer(Modifier.height(12.dp))
                     Text(
-                        text = stringResource(current.bodyRes),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        text = stringResource(page.bodyRes),
+                        fontSize = 17.sp,
+                        lineHeight = 25.sp,
+                        color = Muted,
+                        modifier = Modifier.padding(top = 12.dp),
                     )
-
-                    if (current.offersQuickAccess) {
-                        Spacer(Modifier.height(18.dp))
-                        QuickAccessOffer()
-                    }
                 }
             }
 
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                    .padding(top = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                val stepText = stringResource(R.string.tutorial_step, index + 1, Pages.size)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clearAndSetSemantics {
-                        contentDescription = ""
-                    },
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = stepText },
                 ) {
                     Pages.indices.forEach { dot ->
+                        val width by animateDpAsState(if (dot == index) 26.dp else 8.dp, label = "dot")
                         Box(
                             modifier = Modifier
-                                .height(7.dp)
-                                .width(if (dot == index) 22.dp else 7.dp)
+                                .size(width = width, height = 8.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    when {
-                                        dot == index -> MaterialTheme.colorScheme.primary
-                                        dot < index -> MaterialTheme.colorScheme.primary.copy(alpha = .4f)
-                                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                                    },
-                                ),
+                                .background(if (dot == index) Brand else Muted.copy(alpha = 0.25f)),
                         )
                     }
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Button(
+                    onClick = { if (last) onFinished() else index += 1 },
+                    modifier = Modifier.height(58.dp),
+                    shape = RoundedCornerShape(29.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand, contentColor = Color.White),
+                    contentPadding = PaddingValues(horizontal = 30.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                 ) {
-                    if (index > 0) {
-                        OutlinedButton(
-                            onClick = { index -= 1 },
-                            modifier = Modifier.height(50.dp),
-                        ) {
-                            Text(stringResource(R.string.tutorial_back))
-                        }
-                    }
-                    Button(
-                        onClick = { if (last) onFinished() else index += 1 },
+                    Text(
+                        stringResource(if (last) R.string.tutorial_start else R.string.tutorial_next),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Three logged spends on glass, and the + button that logs them. */
+@Composable
+private fun LogArt() {
+    Box(modifier = Modifier.size(width = 300.dp, height = 320.dp)) {
+        GlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 30.dp),
+            shape = RoundedCornerShape(28.dp),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                listOf(
+                    Triple("Groceries", "R 642.90", Color(0xFF10684F)),
+                    Triple("Transport", "R 850.00", Color(0xFF2F6FB5)),
+                    Triple("Takeaways", "R 189.00", Color(0xFFC2571A)),
+                ).forEach { (name, amount, colour) ->
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            stringResource(
-                                if (last) R.string.tutorial_start else R.string.tutorial_next,
-                            ),
-                        )
+                        Box(Modifier.size(12.dp).background(colour, CircleShape))
+                        Text(name, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.weight(1f))
+                        Text(amount, fontWeight = FontWeight.Bold, color = Ink)
                     }
                 }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 6.dp, y = (-40).dp)
+                .size(72.dp)
+                .background(Brand, RoundedCornerShape(24.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(LineIcons.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+        }
+    }
+}
 
+/** A month's total over four bars, the last one this month. */
+@Composable
+private fun InsightsArt() {
+    GlassSurface(modifier = Modifier.width(300.dp), shape = RoundedCornerShape(32.dp)) {
+        Column(modifier = Modifier.padding(22.dp)) {
+            Text(
+                stringResource(R.string.tutorial_this_month).uppercase(),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.6.sp,
+                color = Muted,
+            )
+            Text(
+                "R 4 382",
+                fontSize = 40.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-1).sp,
+                color = Ink,
+                modifier = Modifier.padding(top = 4.dp, bottom = 18.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                listOf(70, 110, 84, 140).forEachIndexed { i, h ->
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(h.dp)
+                            .background(
+                                if (i == 3) Brand else Brand.copy(alpha = 0.3f),
+                                RoundedCornerShape(10.dp),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A budget ring, 72% of the way round. */
+@Composable
+private fun BudgetArt() {
+    GlassSurface(modifier = Modifier.size(260.dp), shape = CircleShape) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            val track = Muted.copy(alpha = 0.14f)
+            Canvas(modifier = Modifier.size(200.dp)) {
+                val stroke = size.width * 12f / 112f
+                val inset = size.width * 10f / 112f
+                val arcSize = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2)
+                val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+                drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
+                drawArc(
+                    Color(0xFF10684F), -90f, 360f * 0.72f, false, topLeft, arcSize,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("72%", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
                 Text(
-                    text = if (last) {
-                        stringResource(R.string.tutorial_shown_once)
-                    } else {
-                        stringResource(R.string.tutorial_progress, index + 1, Pages.size)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.tutorial_of_budget),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Muted,
                 )
             }
         }
     }
 }
 
-/**
- * The one place in the tutorial that asks for something.
- *
- * It asks rather than assumes: the tile goes in through the system's own
- * dialog, which the user can refuse, and the side-key instructions only
- * appear on phones where that key can actually be reassigned. A tutorial
- * that told a Pixel owner to remap their power button would be worse than
- * saying nothing.
- */
+/** Three cards fanned out, as if spilling out of a wallet. */
 @Composable
-private fun QuickAccessOffer(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var tileAdded by rememberSaveable { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (CardsQuickAccess.canRequestTile) {
-            Button(
-                onClick = {
-                    CardsQuickAccess.requestTile(context) { added -> tileAdded = added }
-                },
-                enabled = !tileAdded,
-                modifier = Modifier.height(48.dp),
-            ) {
-                Text(
-                    stringResource(
-                        if (tileAdded) R.string.tutorial_tile_added else R.string.tutorial_tile_add,
-                    ),
-                )
-            }
-        } else {
-            // No request API before Android 13, so the only honest offer is
-            // telling someone where the control is.
-            Text(
-                text = stringResource(R.string.tutorial_tile_manual),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+private fun CardsArt() {
+    Box(modifier = Modifier.size(width = 320.dp, height = 340.dp)) {
+        listOf(
+            Triple(20, -6f, listOf(Color(0xFF10684F), Color(0xFF003828))),
+            Triple(80, 3f, listOf(Color(0xFF2F6FB5), Color(0xFF143764))),
+            Triple(150, -2f, listOf(Color(0xFFF0C04E), Color(0xFF7A5A12))),
+        ).forEach { (top, angle, colours) ->
+            val shape = RoundedCornerShape(26.dp)
+            Box(
+                modifier = Modifier
+                    .offset(y = top.dp)
+                    .padding(horizontal = 20.dp)
+                    .fillMaxWidth()
+                    .height(170.dp)
+                    .rotate(angle)
+                    .clip(shape)
+                    .background(Brush.linearGradient(colours))
+                    .border(1.dp, Color.White.copy(alpha = 0.45f), shape),
             )
-        }
-
-        if (CardsQuickAccess.sideKeyIsRemappable) {
-            Text(
-                text = stringResource(R.string.tutorial_side_key),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            OutlinedButton(
-                onClick = { CardsQuickAccess.openSettings(context) },
-                modifier = Modifier.height(44.dp),
-            ) {
-                Text(stringResource(R.string.tutorial_side_key_open))
-            }
         }
     }
 }

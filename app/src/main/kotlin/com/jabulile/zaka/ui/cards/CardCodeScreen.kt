@@ -1,12 +1,18 @@
 package com.jabulile.zaka.ui.cards
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -19,6 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +38,7 @@ import com.jabulile.zaka.core.CodeGenerator
 import com.jabulile.zaka.core.LoyaltyCard
 import com.jabulile.zaka.ui.components.CodeImage
 import com.jabulile.zaka.ui.components.KeepScreenBrightFor
+import com.jabulile.zaka.ui.theme.hexColor
 
 /**
  * One card, held up at a counter.
@@ -57,9 +66,30 @@ fun CardCodeScreen(
     val symbology = mode.symbology(card.number, card.symbology)
     val code = remember(card.number, symbology) { CodeGenerator.of(card.number, symbology) }
 
+    val tint = card.tintHex.hexColor()
+    // The card's own colour, full bleed. This screen is held up to a stranger
+    // at a till, and the brand filling the whole screen is what makes it
+    // recognisable across a counter.
+    val wash = Brush.linearGradient(
+        listOf(
+            tint,
+            Color(
+                red = tint.red * 0.4f,
+                green = tint.green * 0.4f,
+                blue = tint.blue * 0.4f,
+                alpha = 1f,
+            ),
+        ),
+    )
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            // Colour first, then the inset padding: the wash reaches the very
+            // edges of the screen while the content stays out of the status
+            // and navigation bars.
+            .background(wash)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -67,6 +97,7 @@ fun CardCodeScreen(
         Text(
             text = card.name,
             style = MaterialTheme.typography.headlineSmall,
+            color = Color.White,
             modifier = Modifier.semantics { heading() },
         )
 
@@ -74,26 +105,49 @@ fun CardCodeScreen(
             Text(
                 text = stringResource(R.string.card_cannot_draw),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = Color.White,
                 textAlign = TextAlign.Center,
             )
         } else {
-            CodeImage(
-                code = code,
-                description = stringResource(
-                    R.string.card_code_description,
-                    symbology.label,
-                    card.name,
-                ),
+            // White, and opaque, whatever the theme: a scanner reads contrast,
+            // and a dark-mode barcode on a coloured ground does not scan.
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-            )
+                shape = RoundedCornerShape(24.dp),
+                color = Color.White,
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CodeImage(
+                        code = code,
+                        description = stringResource(
+                            R.string.card_code_description,
+                            symbology.label,
+                            card.name,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    // The number in text, for when the scanner gives up and
+                    // the cashier types it in.
+                    Text(
+                        text = card.number,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.Black,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
 
-        // The number in text, for when the scanner gives up and the cashier
-        // types it in.
+        // Said out loud, because the screen going bright by itself is
+        // otherwise alarming.
         Text(
-            text = card.number,
-            style = MaterialTheme.typography.titleMedium,
+            text = stringResource(R.string.card_brightness_boosted),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
         )
 
@@ -114,7 +168,10 @@ fun CardCodeScreen(
         }
 
         TextButton(onClick = onClose) {
-            Text(stringResource(R.string.card_done))
+            Text(
+                text = stringResource(R.string.card_done),
+                color = Color.White,
+            )
         }
     }
 }

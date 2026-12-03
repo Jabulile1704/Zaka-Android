@@ -84,7 +84,19 @@ object CsvExport {
      * stop being comparable.
      */
     private fun quoted(value: String): String =
-        "\"" + value.replace("\"", "\"\"") + "\""
+        "\"" + defused(value).replace("\"", "\"\"") + "\""
+
+    /**
+     * Quoting does not stop a spreadsheet treating a cell as a formula: Excel
+     * and Sheets still run `"=HYPERLINK(...)"`. A note is typed by the user,
+     * but a card number can come off a scanned QR code, which anyone can
+     * print. So a value that would start a formula gets a leading apostrophe,
+     * which every spreadsheet reads as "this is text" and does not display.
+     */
+    private fun defused(value: String): String =
+        if (value.isNotEmpty() && value[0] in FORMULA_STARTS) "'$value" else value
+
+    private val FORMULA_STARTS = setOf('=', '+', '-', '@', '\t', '\r')
 
     /**
      * `Locale.US`, not the device's.

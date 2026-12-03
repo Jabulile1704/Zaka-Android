@@ -3,11 +3,10 @@
     <string name="app_name">Zaka</string>
 
     <string name="tab_expenses">Expenses</string>
-    <string name="tab_add">Add</string>
     <string name="tab_insights">Insights</string>
     <string name="tab_cards">Cards</string>
 
-    <string name="month_to_date">This month</string>
+    <string name="spent_this_month">Spent this month</string>
 
     <string name="expense_edit_action">Edit this expense</string>
     <string name="expense_delete_action">Delete this expense</string>
@@ -15,20 +14,15 @@
     <string name="expenses_empty_body">Add an expense and it will show up here, grouped by the day you spent it.</string>
 
     <string name="form_amount">Amount</string>
-    <string name="form_amount_hint">Both a comma and a dot mean the decimal point.</string>
     <string name="form_date">Date</string>
     <string name="form_date_confirm">Use this date</string>
     <string name="form_note">Note</string>
     <string name="form_category">Category</string>
-    <string name="form_save">Save</string>
-    <string name="form_update">Update</string>
+    <string name="form_save">Save expense</string>
+    <string name="form_update">Save changes</string>
     <string name="form_cancel">Cancel</string>
     <string name="form_delete">Delete this expense</string>
 
-    <string name="insights_total">Total</string>
-    <string name="insights_per_day">Per day</string>
-    <string name="insights_donut">Donut</string>
-    <string name="insights_bars">Bars</string>
     <string name="insights_previous_month">Previous month</string>
     <string name="insights_next_month">Next month</string>
     <string name="insights_empty">Nothing logged in this month.</string>
@@ -72,32 +66,29 @@
 
     <!-- First-run tutorial -->
     <string name="tutorial_skip">Skip</string>
-    <string name="tutorial_back">Back</string>
     <string name="tutorial_next">Next</string>
-    <string name="tutorial_start">Start using Zaka</string>
-    <string name="tutorial_progress">%1$d of %2$d</string>
-    <string name="tutorial_shown_once">Shown once, on the first launch only</string>
+    <string name="tutorial_start">Get started</string>
+    <string name="tutorial_step">Step %1$d of %2$d</string>
+    <string name="tutorial_log_heading">Log a spend in seconds</string>
+    <string name="tutorial_log_body">Tap the + button, enter the amount and pick a category. Zaka groups everything by day for you.</string>
+    <string name="tutorial_insights_heading">See where your money goes</string>
+    <string name="tutorial_insights_body">Insights compares this month with the last few, so you spot patterns early.</string>
+    <string name="tutorial_budget_heading">Set a budget you can keep</string>
+    <string name="tutorial_budget_body">Give each category a monthly limit. Zaka warns you before you go over.</string>
+    <string name="tutorial_cards_heading">Every loyalty card, one tap away</string>
+    <string name="tutorial_cards_body">Scan your store cards once and show the barcode at the till. No more wallet digging.</string>
+    <string name="tutorial_this_month">This month</string>
+    <string name="tutorial_of_budget">of budget</string>
 
-    <string name="tutorial_welcome_heading">Welcome to Zaka</string>
-    <string name="tutorial_welcome_body">A place to put what you spend, so the end of the month stops being a surprise. Five screens and you are done.</string>
 
-    <string name="tutorial_log_heading">Log it in four taps</string>
-    <string name="tutorial_log_body">Amount, category, save. Type a comma or a full stop for the cents — Zaka understands both, because your keypad only offers one.</string>
 
-    <string name="tutorial_insights_heading">See where it went</string>
-    <string name="tutorial_insights_body">Every month broken down by category, with last month beside it, so a bad week is obvious while you can still do something about it.</string>
 
-    <string name="tutorial_cards_heading">Carry your cards here</string>
-    <string name="tutorial_cards_body">Scan a loyalty card once and show its barcode at the till. Your wallet gets lighter and you stop losing the points.</string>
 
-    <string name="tutorial_private_heading">It never leaves your phone</string>
-    <string name="tutorial_private_body">No sign up, no servers, and the app has no internet permission at all — so it could not send your spending anywhere even if it wanted to.</string>
 
     <!-- The month header on the expenses list -->
     <string name="per_day_rate">%1$s a day</string>
-    <string name="month_change_up">%1$d%% on last month</string>
-    <string name="month_change_down">%1$d%% less than last month</string>
     <string name="month_trend_description">Spending over the last %1$d months</string>
+    <string name="filter_button">Filter</string>
     <string name="filter_all">All</string>
     <string name="filter_this_week">This week</string>
     <string name="filter_this_month">This month</string>
@@ -106,23 +97,16 @@
     <string name="insights_less_than_last">%1$s less than last month</string>
 
     <!-- Budget -->
-    <string name="tab_budget">Budget</string>
+    <string name="tab_budget">Budgets</string>
     <string name="add_expense">Add an expense</string>
     <string name="budget_set_income">Set income</string>
     <string name="budget_edit_income">Edit income</string>
     <string name="budget_no_income">Tell Zaka what comes in each month and this screen will tell you what is left of it.</string>
-    <string name="budget_left_of">left of %1$s for the month</string>
-    <string name="budget_over_income">over the %1$s you said comes in</string>
-    <string name="budget_spent">%1$s spent</string>
     <plurals name="budget_days_left">
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
     </plurals>
-    <string name="budget_your_budgets">Your budgets</string>
-    <string name="budget_of_categories">%1$d of %2$d categories</string>
     <string name="budget_left">%1$s left</string>
-    <string name="budget_over_by">%1$s over</string>
-    <string name="budget_of">%1$s of %2$s</string>
     <string name="budget_row_description">%1$s, %2$s spent of %3$s, %4$s</string>
     <string name="budget_add_another">Budget another category</string>
     <string name="budget_empty_title">No budgets yet</string>
@@ -141,12 +125,32 @@
     <string name="shortcut_cards_short">Cards</string>
     <string name="shortcut_cards_long">Show my loyalty cards</string>
 
-    <!-- The tutorial page that asks for quick access -->
-    <string name="tutorial_reach_heading">Reach your cards fast</string>
-    <string name="tutorial_reach_body">A double press of the power button belongs to the camera — Android keeps that one for itself. But Zaka can sit one swipe away instead.</string>
-    <string name="tutorial_tile_add">Add the Zaka tile</string>
-    <string name="tutorial_tile_added">Tile added</string>
-    <string name="tutorial_tile_manual">Pull down your Quick Settings, tap the pencil, and drag the Zaka tile in.</string>
-    <string name="tutorial_side_key">On a Samsung you can also set a double press of the side button to open Zaka: Settings › Advanced features › Side button › Double press › Open app.</string>
-    <string name="tutorial_side_key_open">Open settings</string>
+    <string name="card_brightness_boosted">Brightness boosted</string>
+    <string name="income_bar_description">Spent %1$s of %2$s. %3$s</string>
+    <string name="form_date_today">Today</string>
+    <string name="form_date_yesterday">Yesterday</string>
+    <string name="form_amount_hint">Both a comma and a dot mean the decimal point.</string>
+    <string name="form_new_expense">New expense</string>
+    <string name="form_edit_expense">Edit expense</string>
+    <string name="form_close">Close</string>
+    <string name="card_save">Save card</string>
+    <string name="card_new">New card</string>
+    <string name="card_edit">Edit card</string>
+    <string name="insights_total_spent">Total spent</string>
+    <string name="insights_by_category">By category</string>
+    <string name="insights_more_than">%1$s more than %2$s</string>
+    <string name="insights_less_than">%1$s less than %2$s</string>
+    <string name="budget_new">New budget</string>
+    <string name="budget_edit">Edit budget</string>
+    <string name="budget_save_budget">Save budget</string>
+    <string name="budget_remove_budget">Remove this budget</string>
+    <string name="budget_monthly">Monthly budget</string>
+    <string name="budget_summary_left">%1$s left · %2$d days in</string>
+    <string name="budget_summary_over">%1$s over · %2$d days in</string>
+    <string name="budget_over_budget">%1$s over budget</string>
+    <string name="budget_ring_description">%1$d%% of the monthly budget used</string>
+    <string name="card_tap_to_show">Tap to show</string>
+    <string name="cards_brightness_note">Screen brightens automatically when a barcode is shown</string>
+    <string name="income_left_of_your">%1$s left of your %2$s income</string>
+    <string name="income_over_by_of">%1$s over your %2$s income</string>
 </resources>

@@ -36,6 +36,12 @@ data class InsightsUiState(
      */
     val previousTotal: Double = 0.0,
     val style: BreakdownStyle = BreakdownStyle.DONUT,
+    /**
+     * The shown month and the five before it, oldest first, each with its
+     * total. The design's six bars; the last one is the month on screen, so
+     * stepping back a month slides the window with it.
+     */
+    val recentMonths: List<Pair<YearMonth, Double>> = emptyList(),
     val canGoForward: Boolean = false,
     val loaded: Boolean = false,
 ) {
@@ -79,11 +85,13 @@ class InsightsViewModel(
                 // The previous month's total joins the same flatMapLatest for
                 // the reason the breakdown did: a separate flow would let the
                 // heading and the comparison disagree for a frame.
+                val window = (MONTHS_SHOWN - 1 downTo 0).map { month.minusMonths(it.toLong()) }
                 combine(
                     expenses.observeMonthBreakdown(month),
-                    expenses.observeMonthTotal(month.minusMonths(1)),
-                ) { totals, previous -> totals to previous }.map { (totals, previous) ->
+                    expenses.observeMonthTotals(window),
+                ) { totals, recent -> totals to recent }.map { (totals, recent) ->
                     val total = totals.values.sum()
+                    val previous = recent.getOrElse(recent.size - 2) { 0.0 }
                     InsightsUiState(
                         month = month,
                         total = total,
@@ -91,6 +99,7 @@ class InsightsViewModel(
                         slices = SpendBreakdown.slices(totals),
                         previousTotal = previous,
                         style = style,
+                        recentMonths = window.zip(recent),
                         canGoForward = month < YearMonth.now(clock),
                         loaded = true,
                     )
@@ -127,6 +136,9 @@ class InsightsViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /** Six bars, as the design draws them. */
+        private const val MONTHS_SHOWN = 6
 
         fun factory(
             expenses: ExpenseRepository,

@@ -2,8 +2,11 @@ package com.jabulile.zaka.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,17 +17,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,24 +35,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jabulile.zaka.R
-import com.jabulile.zaka.core.Money
+import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.data.BudgetRepository
 import com.jabulile.zaka.data.ExpenseRepository
 import com.jabulile.zaka.data.LoyaltyCardRepository
 import com.jabulile.zaka.data.ZakaPreferences
-import com.jabulile.zaka.ui.components.MoneyText
 import com.jabulile.zaka.ui.components.ShareCsvWhenRequested
+import com.jabulile.zaka.ui.components.LineIcons
 import com.jabulile.zaka.ui.components.ZakaIcons
+import com.jabulile.zaka.ui.theme.DefaultOrbs
+import com.jabulile.zaka.ui.theme.GlassLevel
+import com.jabulile.zaka.ui.theme.GlassSurface
+import com.jabulile.zaka.ui.theme.WarmOrbs
+import com.jabulile.zaka.ui.theme.ZakaBackdrop
+import com.jabulile.zaka.ui.theme.ZakaFormSheet
 import com.jabulile.zaka.ui.budget.BudgetScreen
+import com.jabulile.zaka.ui.budget.BudgetSheet
 import com.jabulile.zaka.ui.budget.BudgetViewModel
 import com.jabulile.zaka.ui.expenses.ExpensesScreen
 import com.jabulile.zaka.ui.expenses.ExpensesViewModel
@@ -79,10 +89,10 @@ import com.jabulile.zaka.ui.insights.InsightsViewModel
  * of screen.
  */
 enum class ZakaTab(val labelRes: Int, val icon: ImageVector) {
-    EXPENSES(R.string.tab_expenses, ZakaIcons.Expenses),
-    BUDGET(R.string.tab_budget, ZakaIcons.Budget),
-    INSIGHTS(R.string.tab_insights, ZakaIcons.Insights),
-    CARDS(R.string.tab_cards, ZakaIcons.Cards),
+    EXPENSES(R.string.tab_expenses, LineIcons.Expenses),
+    INSIGHTS(R.string.tab_insights, LineIcons.Insights),
+    BUDGET(R.string.tab_budget, LineIcons.Budgets),
+    CARDS(R.string.tab_cards, LineIcons.Cards),
 }
 
 @Composable
@@ -108,6 +118,9 @@ fun ZakaApp(
     }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    // The budget sheet: open, and which category it edits (null when adding).
+    var budgetSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var budgetEditing by rememberSaveable { mutableStateOf<ExpenseCategory?>(null) }
     var cardShown by rememberSaveable { mutableStateOf<Long?>(null) }
     var cardEdited by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingCard by rememberSaveable { mutableStateOf(false) }
@@ -133,38 +146,20 @@ fun ZakaApp(
     val shownCard = cardShown?.let { id -> cardsState.cards.firstOrNull { it.id == id } }
     if (shownCard != null) {
         BackHandler { cardShown = null }
-        Scaffold(modifier = modifier.fillMaxSize()) { insets ->
-            CardCodeScreen(
-                card = shownCard,
-                onClose = { cardShown = null },
-                modifier = Modifier.padding(insets),
-            )
-        }
-        return
-    }
-
-    if (adding) {
-        AddExpense(
-            expenses = expenses,
-            onDone = { adding = false },
-            modifier = modifier,
-        )
-        return
-    }
-
-    val editingId = editing
-    if (editingId != null) {
-        EditExpense(
-            expenses = expenses,
-            expenseId = editingId,
-            onClose = { editing = null },
-            modifier = modifier,
+        // No Scaffold: its insets padding would have left cream bands above
+        // and below, and this is the one screen in the app that is meant to
+        // be the card's colour edge to edge. The screen keeps itself clear of
+        // the system bars from the inside instead.
+        CardCodeScreen(
+            card = shownCard,
+            onClose = { cardShown = null },
+            modifier = modifier.fillMaxSize(),
         )
         return
     }
 
     val expensesViewModel: ExpensesViewModel =
-        viewModel(factory = ExpensesViewModel.factory(expenses))
+        viewModel(factory = ExpensesViewModel.factory(expenses, preferences))
     val expensesState by expensesViewModel.state.collectAsStateWithLifecycle()
 
     // Deleting an expense is the one destructive thing the app does, so it
@@ -199,126 +194,249 @@ fun ZakaApp(
         onShared = cardsViewModel::exportShared,
     )
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbars) },
-        bottomBar = {
-            Column {
-                // Not on Expenses, which now states the month in its own
-                // header, and not on Insights, whose whole job is to state it.
-                // Printing the same figure twice on one screen taught the eye
-                // to skip both.
-                if (tab == ZakaTab.CARDS) {
-                    MonthToDate(total = expensesState.monthTotal)
+    // The expense sheet is drawn over the tabs rather than instead of them,
+    // so the list stays where it was, dimmed, behind the glass — which is
+    // what the design shows and what makes the sheet read as a sheet.
+    Box(modifier = modifier.fillMaxSize()) {
+    ZakaBackdrop(
+        orbs = if (tab == ZakaTab.EXPENSES || tab == ZakaTab.CARDS) DefaultOrbs else WarmOrbs,
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            // The backdrop behind this Scaffold is the background now, so the
+            // Scaffold must not paint its own over the orbs.
+            containerColor = Color.Transparent,
+            // Transparent has no matching content colour of its own, so say
+            // which one: without this, unstyled text inherits black and
+            // vanishes on dark glass.
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            snackbarHost = { SnackbarHost(snackbars) },
+            floatingActionButton = {
+                // Add left the navigation bar. It sat in the middle of five
+                // slots, which put it under the thumb but also inside a row
+                // of destinations, where the one control that does something
+                // rather than going somewhere had to be drawn as not-a-tab to
+                // avoid claiming a selected state it could never hold. As a
+                // floating button it is simply a button, and the bar is four
+                // destinations and nothing else.
+                if (tab == ZakaTab.EXPENSES) {
+                    AddFab(onClick = { adding = true })
                 }
-                // Five slots, with Add in the middle.
-                //
-                // It is not a NavigationBarItem, because it is not a
-                // destination: nothing is ever "on" the Add tab, and drawing
-                // it as a tab meant it could show a selected state it could
-                // never actually hold. It is a button that happens to live in
-                // the bar, in the easiest place on the screen to reach with a
-                // thumb, which is what adding an expense deserves.
-                NavigationBar {
-                    ZakaTab.entries.forEachIndexed { index, candidate ->
-                        if (index == ADD_SLOT) {
-                            AddButton(onClick = { adding = true })
-                        }
-                        NavigationBarItem(
-                            selected = tab == candidate,
-                            onClick = { tab = candidate },
-                            icon = {
-                                Icon(imageVector = candidate.icon, contentDescription = null)
-                            },
-                            label = { Text(stringResource(candidate.labelRes)) },
-                        )
-                    }
-                }
+            },
+            bottomBar = { GlassNavBar(current = tab, onSelect = { tab = it }) },
+        ) { insets ->
+            val content = Modifier.padding(insets)
+            when (tab) {
+                ZakaTab.EXPENSES -> ExpensesScreen(
+                    state = expensesState,
+                    onEdit = { editing = it },
+                    onDelete = expensesViewModel::delete,
+                    modifier = content,
+                    onExport = expensesViewModel::export,
+                    onFilter = expensesViewModel::filterBy,
+                )
+
+                ZakaTab.BUDGET -> Budget(
+                    budgets = budgets,
+                    expenses = expenses,
+                    preferences = preferences,
+                    onAddBudget = {
+                        budgetEditing = null
+                        budgetSheetOpen = true
+                    },
+                    onEditBudget = {
+                        budgetEditing = it
+                        budgetSheetOpen = true
+                    },
+                    modifier = content,
+                )
+
+                ZakaTab.INSIGHTS -> Insights(
+                    expenses = expenses,
+                    preferences = preferences,
+                    modifier = content,
+                )
+
+                ZakaTab.CARDS -> CardsScreen(
+                    state = cardsState,
+                    onShow = { cardShown = it },
+                    onEdit = { cardEdited = it },
+                    onDelete = cardsViewModel::delete,
+                    onAdd = { addingCard = true },
+                    modifier = content,
+                    onExport = cardsViewModel::export,
+                )
             }
-        },
-    ) { insets ->
-        val content = Modifier.padding(insets)
-        when (tab) {
-            ZakaTab.EXPENSES -> ExpensesScreen(
-                state = expensesState,
-                onEdit = { editing = it },
-                onDelete = expensesViewModel::delete,
-                modifier = content,
-                onExport = expensesViewModel::export,
-                onFilter = expensesViewModel::filterBy,
-            )
+        }
+    }
 
-            ZakaTab.BUDGET -> Budget(
-                budgets = budgets,
-                expenses = expenses,
-                preferences = preferences,
-                modifier = content,
-            )
+    if (budgetSheetOpen) {
+        val budgetModel: BudgetViewModel =
+            viewModel(factory = BudgetViewModel.factory(budgets, expenses, preferences))
+        val budgetState by budgetModel.state.collectAsStateWithLifecycle()
+        val close = { budgetSheetOpen = false }
+        BackHandler(onBack = close)
+        BudgetSheet(
+            state = budgetState,
+            editing = budgetEditing,
+            onSave = { category, amount ->
+                budgetModel.setBudget(category, amount)
+                close()
+            },
+            onRemove = {
+                budgetModel.removeBudget(it)
+                close()
+            },
+            onClose = close,
+        )
+    }
 
-            ZakaTab.INSIGHTS -> Insights(
-                expenses = expenses,
-                preferences = preferences,
-                modifier = content,
+    if (adding) {
+        AddExpense(
+            expenses = expenses,
+            onDone = { adding = false },
+        )
+    }
+
+    editing?.let { editingId ->
+        EditExpense(
+            expenses = expenses,
+            expenseId = editingId,
+            onClose = { editing = null },
+        )
+    }
+    }
+}
+
+/**
+ * The navigation bar: four destinations on one floating pill of glass.
+ *
+ * Drawn to the design's measurements: 72dp tall, fully rounded, 16dp in from
+ * each side and lifted clear of the bottom edge. A plain Row rather than
+ * Material's NavigationBar, which is a full-bleed band fixed to the edge.
+ * Still the Scaffold's bottomBar, so the Scaffold reserves its height and a
+ * list can scroll its last row out from under it.
+ */
+@Composable
+private fun GlassNavBar(
+    current: ZakaTab,
+    onSelect: (ZakaTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+            .height(72.dp),
+        shape = RoundedCornerShape(36.dp),
+        level = GlassLevel.Bar,
+        elevation = 10.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ZakaTab.entries.forEach { candidate ->
+                NavTab(
+                    tab = candidate,
+                    selected = current == candidate,
+                    onClick = { onSelect(candidate) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One destination. The whole quarter of the bar is the touch target; only the
+ * pill drawn inside it shows which one is selected, hugging its icon and
+ * label the way the design's does rather than filling the slot.
+ */
+@Composable
+private fun RowScope.NavTab(
+    tab: ZakaTab,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(tab.labelRes)
+    val tint =
+        if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.Tab,
+                indication = null,
+                interactionSource = null,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(26.dp))
+                .then(
+                    if (selected) {
+                        Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(
+                    horizontal = if (selected) 14.dp else 10.dp,
+                    vertical = 8.dp,
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Icon(
+                imageVector = tab.icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(22.dp),
             )
-            ZakaTab.CARDS -> CardsScreen(
-                state = cardsState,
-                onShow = { cardShown = it },
-                onEdit = { cardEdited = it },
-                onDelete = cardsViewModel::delete,
-                onAdd = { addingCard = true },
-                modifier = content,
-                onExport = cardsViewModel::export,
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                color = tint,
+                maxLines = 1,
             )
         }
     }
 }
 
-
 /**
- * Where Add sits in the bar: after Expenses and Budget, before Insights and
- * Cards, so it lands in the middle of five.
- */
-private const val ADD_SLOT = 2
-
-/**
- * The Add button, in the centre of the navigation bar.
+ * Add, as a floating button over the list.
  *
- * Given the same width as a tab so the row stays evenly divided, and the same
- * height so nothing in the bar sits off the baseline, but drawn filled rather
- * than as an icon and a label — it is the one thing down there that does
- * something rather than going somewhere.
+ * A squircle rather than Material's circle, to match the card radii either
+ * side of it, and only on Expenses: the other three tabs have their own "add"
+ * in the header, for a budget or a card, and two plus signs on one screen
+ * meaning two different things is worse than none.
  */
 @Composable
-private fun RowScope.AddButton(onClick: () -> Unit) {
+private fun AddFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.add_expense)
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            // A fixed height, not fillMaxHeight: inside the bar's Row that
-            // asked for every pixel going, which grew the bottom bar to the
-            // whole screen and left the list nothing to draw in.
-            .height(56.dp)
-            .clickable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = label,
-            )
-            .clearAndSetSemantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(64.dp)
+            .semantics { contentDescription = label },
+        shape = RoundedCornerShape(22.dp),
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 56.dp, height = 34.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = ZakaIcons.Add,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-            )
-        }
+        Icon(
+            imageVector = LineIcons.Plus,
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+        )
     }
 }
 
@@ -336,7 +454,6 @@ private fun Insights(
         state = state,
         onPrevious = insights::previousMonth,
         onNext = insights::nextMonth,
-        onStyle = insights::styleChosen,
         modifier = modifier,
     )
 }
@@ -359,9 +476,22 @@ private fun AddExpense(
             onDone()
         }
     }
-    BackHandler(onBack = onDone)
+    // Back closes the sheet the same way X does, draft cleared, so the next
+    // + always opens a blank form.
+    BackHandler {
+        form.reset()
+        onDone()
+    }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    ZakaFormSheet(
+        title = stringResource(R.string.form_new_expense),
+        closeLabel = stringResource(R.string.form_close),
+        onClose = {
+            form.reset()
+            onDone()
+        },
+        modifier = modifier,
+    ) {
         ExpenseFormScreen(
             state = state,
             onAmountChange = form::amountChanged,
@@ -370,7 +500,6 @@ private fun AddExpense(
             onNoteChange = form::noteChanged,
             onSave = form::save,
             onDelete = form::delete,
-            modifier = Modifier.padding(insets),
         )
     }
 }
@@ -380,6 +509,8 @@ private fun Budget(
     budgets: BudgetRepository,
     expenses: ExpenseRepository,
     preferences: ZakaPreferences,
+    onAddBudget: () -> Unit,
+    onEditBudget: (ExpenseCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val model: BudgetViewModel =
@@ -389,8 +520,8 @@ private fun Budget(
     BudgetScreen(
         state = state,
         onSetIncome = model::setIncome,
-        onSetBudget = model::setBudget,
-        onRemoveBudget = model::removeBudget,
+        onAddBudget = onAddBudget,
+        onEditBudget = onEditBudget,
         modifier = modifier,
     )
 }
@@ -431,19 +562,30 @@ private fun EditCard(
         return
     }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
-        CardFormScreen(
-            state = state,
-            onName = form::nameChanged,
-            onNumber = form::numberChanged,
-            onSymbology = form::symbologyChosen,
-            onTint = form::tintChosen,
-            onSave = form::save,
-            onDelete = form::delete,
-            onCancel = onClose,
-            modifier = Modifier.padding(insets),
-            onScan = { scanning = true },
-        )
+    ZakaBackdrop(modifier = modifier, orbs = DefaultOrbs) {
+    ZakaFormSheet(
+        title = stringResource(if (cardId == null) R.string.card_new else R.string.card_edit),
+        closeLabel = stringResource(R.string.form_close),
+        onClose = onClose,
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+        ) { insets ->
+            CardFormScreen(
+                state = state,
+                onName = form::nameChanged,
+                onNumber = form::numberChanged,
+                onSymbology = form::symbologyChosen,
+                onTint = form::tintChosen,
+                onSave = form::save,
+                onDelete = form::delete,
+                onCancel = onClose,
+                modifier = Modifier.padding(insets),
+                onScan = { scanning = true },
+            )
+        }
+    }
     }
 }
 
@@ -465,7 +607,12 @@ private fun EditExpense(
     }
     BackHandler(onBack = onClose)
 
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    ZakaFormSheet(
+        title = stringResource(R.string.form_edit_expense),
+        closeLabel = stringResource(R.string.form_close),
+        onClose = onClose,
+        modifier = modifier,
+    ) {
         ExpenseFormScreen(
             state = state,
             onAmountChange = form::amountChanged,
@@ -474,46 +621,6 @@ private fun EditExpense(
             onNoteChange = form::noteChanged,
             onSave = form::save,
             onDelete = form::delete,
-            onCancel = onClose,
-            modifier = Modifier.padding(insets),
         )
-    }
-}
-
-/**
- * The strip the iOS app keeps above its tab bar. It is the one number worth
- * seeing from anywhere in the app, so it does not belong to any one screen.
- */
-@Composable
-private fun MonthToDate(total: Double, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.month_to_date)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = "$label, ${Money.string(total)}"
-                    },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                MoneyText(
-                    amount = total,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
     }
 }

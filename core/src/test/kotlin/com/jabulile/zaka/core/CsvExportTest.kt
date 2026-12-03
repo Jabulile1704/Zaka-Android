@@ -167,6 +167,21 @@ class CsvExportTest {
         )
     }
 
+    @Test
+    fun `a value that would start a formula is exported as text`() {
+        listOf("=HYPERLINK(\"http://x\")", "+1", "-2+3", "@SUM(A1)").forEach { note ->
+            val csv = CsvExport.expenses(listOf(expense(10.0, note)), zone, today)
+            val row = csv.text.trimEnd('\n').split("\n")[1]
+            assertTrue("$note should be defused: $row", row.contains("\"'" + note.take(1)))
+        }
+    }
+
+    @Test
+    fun `an ordinary note is left alone`() {
+        val csv = CsvExport.expenses(listOf(expense(10.0, "Uber home")), zone, today)
+        assertFalse(csv.text.contains("'Uber"))
+    }
+
     private fun expense(
         amount: Double,
         note: String,
