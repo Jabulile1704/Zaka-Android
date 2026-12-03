@@ -1,5 +1,9 @@
 package com.jabulile.zaka.ui.expenses
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.Color
+import com.jabulile.zaka.ui.components.glass
+import com.jabulile.zaka.ui.components.groupedShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -82,9 +86,11 @@ fun ExpensesScreen(
             item(key = "day-${day.day}") {
                 DayHeading(day = day, today = state.today)
             }
-            items(items = day.expenses, key = { it.id }) { expense ->
+            itemsIndexed(items = day.expenses, key = { _, item -> item.id }) { index, expense ->
                 ExpenseRow(
                     expense = expense,
+                    first = index == 0,
+                    last = index == day.expenses.lastIndex,
                     onEdit = { onEdit(expense.id) },
                     onDelete = { onDelete(expense.id) },
                 )
@@ -112,7 +118,9 @@ private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+            .glass()
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Read through LocalConfiguration, not Locale.getDefault(): the
@@ -284,7 +292,7 @@ private fun DayHeading(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 8.dp)
             // One announcement for the heading, not two unrelated fragments.
             .clearAndSetSemantics {
                 heading()
@@ -304,7 +312,6 @@ private fun DayHeading(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -313,6 +320,8 @@ private fun ExpenseRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    first: Boolean = true,
+    last: Boolean = true,
 ) {
     // The delete happens here, in confirmValueChange, and the box is then told
     // *not* to settle into the dismissed state.
@@ -351,41 +360,62 @@ private fun ExpenseRow(
         listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
     }
 
+    // A day's expenses read as one glass panel: the first row rounds the top,
+    // the last the bottom, and a hairline separates the rows between.
     SwipeToDismissBox(
         state = swipe,
-        modifier = modifier,
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .glass(shape = groupedShape(first = first, last = last), elevation = 0.dp),
         // One direction only. A row that deletes whichever way it is pushed is
         // too easy to lose an expense to.
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
-        backgroundContent = { DeleteBackground() },
+        // Only while a swipe is under way: the glass row is see-through, and
+        // a bin icon showing through every row at rest would read as a
+        // permanent warning.
+        backgroundContent = {
+            if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                DeleteBackground()
+            }
+        },
     ) {
-        ListItem(
-            modifier = Modifier
-                .clickable(
-                    onClickLabel = stringResource(R.string.expense_edit_action),
-                    onClick = onEdit,
+        Box(modifier = Modifier.fillMaxWidth()) {
+            ListItem(
+                modifier = Modifier
+                    .clickable(
+                        onClickLabel = stringResource(R.string.expense_edit_action),
+                        onClick = onEdit,
+                    )
+                    .semantics { customActions = rowActions },
+                headlineContent = { Text(expense.title) },
+                // Only when there is a note to be the headline. Without this an
+                // expense with no note reads "Airtime" above "Airtime".
+                supportingContent = if (expense.hasNote) {
+                    { Text(expense.category.label) }
+                } else {
+                    null
+                },
+                leadingContent = { CategoryMark(category = expense.category) },
+                trailingContent = {
+                    MoneyText(
+                        amount = expense.amount,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                },
+                colors = ListItemDefaults.colors(
+                    containerColor = Color.Transparent,
+                ),
+            )
+            if (!last) {
+                HorizontalDivider(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f),
                 )
-                .semantics { customActions = rowActions },
-            headlineContent = { Text(expense.title) },
-            // Only when there is a note to be the headline. Without this an
-            // expense with no note reads "Airtime" above "Airtime".
-            supportingContent = if (expense.hasNote) {
-                { Text(expense.category.label) }
-            } else {
-                null
-            },
-            leadingContent = { CategoryMark(category = expense.category) },
-            trailingContent = {
-                MoneyText(
-                    amount = expense.amount,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        )
+            }
+        }
     }
 }
 

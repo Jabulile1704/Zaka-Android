@@ -1,30 +1,37 @@
 package com.jabulile.zaka.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import com.jabulile.zaka.ui.components.glass
+import com.jabulile.zaka.ui.components.zakaGlow
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -115,50 +122,13 @@ fun ZakaApp(
     val cardsViewModel: CardsViewModel = viewModel(factory = CardsViewModel.factory(cards))
     val cardsState by cardsViewModel.state.collectAsStateWithLifecycle()
 
-    // Anything full screen wins over the tabs, in the order it was opened.
-    val editedCardId = cardEdited
-    if (addingCard || editedCardId != null) {
-        EditCard(
-            cards = cards,
-            cardId = editedCardId,
-            onClose = {
-                addingCard = false
-                cardEdited = null
-            },
-            modifier = modifier,
-        )
-        return
-    }
-
     val shownCard = cardShown?.let { id -> cardsState.cards.firstOrNull { it.id == id } }
     if (shownCard != null) {
         BackHandler { cardShown = null }
-        Scaffold(modifier = modifier.fillMaxSize()) { insets ->
-            CardCodeScreen(
-                card = shownCard,
-                onClose = { cardShown = null },
-                modifier = Modifier.padding(insets),
-            )
-        }
-        return
-    }
-
-    if (adding) {
-        AddExpense(
-            expenses = expenses,
-            onDone = { adding = false },
-            modifier = modifier,
-        )
-        return
-    }
-
-    val editingId = editing
-    if (editingId != null) {
-        EditExpense(
-            expenses = expenses,
-            expenseId = editingId,
-            onClose = { editing = null },
-            modifier = modifier,
+        CardCodeScreen(
+            card = shownCard,
+            onClose = { cardShown = null },
+            modifier = modifier.fillMaxSize(),
         )
         return
     }
@@ -199,41 +169,32 @@ fun ZakaApp(
         onShared = cardsViewModel::exportShared,
     )
 
+    // The glow is painted once, behind everything, and every screen and bar
+    // on top of it is see-through, so the glass panels have something to be
+    // glass against.
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .zakaGlow(),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbars) },
+        floatingActionButton = {
+            AddButton(onClick = { adding = true })
+        },
         bottomBar = {
-            Column {
-                // Not on Expenses, which now states the month in its own
-                // header, and not on Insights, whose whole job is to state it.
-                // Printing the same figure twice on one screen taught the eye
-                // to skip both.
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // Not on Expenses, which states the month in its own header,
+                // and not on Insights, whose whole job is to state it.
                 if (tab == ZakaTab.CARDS) {
                     MonthToDate(total = expensesState.monthTotal)
                 }
-                // Five slots, with Add in the middle.
-                //
-                // It is not a NavigationBarItem, because it is not a
-                // destination: nothing is ever "on" the Add tab, and drawing
-                // it as a tab meant it could show a selected state it could
-                // never actually hold. It is a button that happens to live in
-                // the bar, in the easiest place on the screen to reach with a
-                // thumb, which is what adding an expense deserves.
-                NavigationBar {
-                    ZakaTab.entries.forEachIndexed { index, candidate ->
-                        if (index == ADD_SLOT) {
-                            AddButton(onClick = { adding = true })
-                        }
-                        NavigationBarItem(
-                            selected = tab == candidate,
-                            onClick = { tab = candidate },
-                            icon = {
-                                Icon(imageVector = candidate.icon, contentDescription = null)
-                            },
-                            label = { Text(stringResource(candidate.labelRes)) },
-                        )
-                    }
-                }
+                GlassTabBar(selected = tab, onSelect = { tab = it })
             }
         },
     ) { insets ->
@@ -271,54 +232,144 @@ fun ZakaApp(
             )
         }
     }
+
+    // The forms slide up as glass sheets over whichever tab you were on,
+    // rather than replacing it, so you never lose your place.
+    if (adding) {
+        AddExpense(expenses = expenses, onDone = { adding = false })
+    }
+
+    val editingId = editing
+    if (editingId != null) {
+        EditExpense(expenses = expenses, expenseId = editingId, onClose = { editing = null })
+    }
+
+    val editedCardId = cardEdited
+    if (addingCard || editedCardId != null) {
+        EditCard(
+            cards = cards,
+            cardId = editedCardId,
+            onClose = {
+                addingCard = false
+                cardEdited = null
+            },
+        )
+    }
 }
 
-
 /**
- * Where Add sits in the bar: after Expenses and Budget, before Insights and
- * Cards, so it lands in the middle of five.
- */
-private const val ADD_SLOT = 2
-
-/**
- * The Add button, in the centre of the navigation bar.
+ * The floating glass tab bar: four destinations in a frosted pill that sits
+ * above the content rather than across the bottom edge of the screen.
  *
- * Given the same width as a tab so the row stays evenly divided, and the same
- * height so nothing in the bar sits off the baseline, but drawn filled rather
- * than as an icon and a label — it is the one thing down there that does
- * something rather than going somewhere.
+ * Add is no longer a slot in here. It is the brass button that floats just
+ * above the bar's right end, which keeps it in thumb reach without pretending
+ * to be a destination that can be "selected".
  */
 @Composable
-private fun RowScope.AddButton(onClick: () -> Unit) {
-    val label = stringResource(R.string.add_expense)
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            // A fixed height, not fillMaxHeight: inside the bar's Row that
-            // asked for every pixel going, which grew the bottom bar to the
-            // whole screen and left the list nothing to draw in.
-            .height(56.dp)
-            .clickable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = label,
-            )
-            .clearAndSetSemantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+private fun GlassTabBar(
+    selected: ZakaTab,
+    onSelect: (ZakaTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .glass(shape = RoundedCornerShape(36.dp))
+            .selectableGroup()
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 56.dp, height = 34.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = ZakaIcons.Add,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
+        ZakaTab.entries.forEach { candidate ->
+            val isSelected = candidate == selected
+            val highlight by animateColorAsState(
+                targetValue = if (isSelected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = .16f)
+                } else {
+                    Color.Transparent
+                },
+                label = "tab highlight",
             )
+            val tint = if (isSelected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(highlight)
+                    .selectable(
+                        selected = isSelected,
+                        onClick = { onSelect(candidate) },
+                        role = Role.Tab,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = candidate.icon,
+                    contentDescription = null,
+                    tint = tint,
+                )
+                Text(
+                    text = stringResource(candidate.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = tint,
+                    maxLines = 1,
+                )
+            }
         }
+    }
+}
+
+/** The brass Add button, floating above the right end of the tab bar. */
+@Composable
+private fun AddButton(onClick: () -> Unit) {
+    FloatingActionButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier.size(64.dp),
+    ) {
+        Icon(
+            imageVector = ZakaIcons.Add,
+            contentDescription = stringResource(R.string.add_expense),
+        )
+    }
+}
+
+/**
+ * A glass bottom sheet with a title, for the expense and card forms.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GlassSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .semantics { heading() },
+        )
+        content()
     }
 }
 
@@ -359,9 +410,7 @@ private fun AddExpense(
             onDone()
         }
     }
-    BackHandler(onBack = onDone)
-
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    GlassSheet(title = stringResource(R.string.sheet_new_expense), onDismiss = onDone) {
         ExpenseFormScreen(
             state = state,
             onAmountChange = form::amountChanged,
@@ -370,7 +419,7 @@ private fun AddExpense(
             onNoteChange = form::noteChanged,
             onSave = form::save,
             onDelete = form::delete,
-            modifier = Modifier.padding(insets),
+            modifier = modifier,
         )
     }
 }
@@ -415,9 +464,10 @@ private fun EditCard(
             onClose()
         }
     }
-    BackHandler { if (scanning) scanning = false else onClose() }
-
+    // The scanner still takes the whole screen: a camera preview squeezed
+    // into a sheet is harder to aim.
     if (scanning) {
+        BackHandler { scanning = false }
         Scaffold(modifier = modifier.fillMaxSize()) { insets ->
             CardScannerScreen(
                 onScanned = {
@@ -431,7 +481,12 @@ private fun EditCard(
         return
     }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    GlassSheet(
+        title = stringResource(
+            if (cardId == null) R.string.sheet_new_card else R.string.sheet_edit_card,
+        ),
+        onDismiss = onClose,
+    ) {
         CardFormScreen(
             state = state,
             onName = form::nameChanged,
@@ -441,7 +496,7 @@ private fun EditCard(
             onSave = form::save,
             onDelete = form::delete,
             onCancel = onClose,
-            modifier = Modifier.padding(insets),
+            modifier = modifier,
             onScan = { scanning = true },
         )
     }
@@ -463,9 +518,7 @@ private fun EditExpense(
     LaunchedEffect(state.finished) {
         if (state.finished) onClose()
     }
-    BackHandler(onBack = onClose)
-
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    GlassSheet(title = stringResource(R.string.sheet_edit_expense), onDismiss = onClose) {
         ExpenseFormScreen(
             state = state,
             onAmountChange = form::amountChanged,
@@ -475,7 +528,7 @@ private fun EditExpense(
             onSave = form::save,
             onDelete = form::delete,
             onCancel = onClose,
-            modifier = Modifier.padding(insets),
+            modifier = modifier,
         )
     }
 }
@@ -487,33 +540,26 @@ private fun EditExpense(
 @Composable
 private fun MonthToDate(total: Double, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.month_to_date)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .glass(shape = RoundedCornerShape(22.dp), elevation = 4.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .clearAndSetSemantics {
+                contentDescription = "$label, ${Money.string(total)}"
+            },
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = "$label, ${Money.string(total)}"
-                    },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                MoneyText(
-                    amount = total,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MoneyText(
+            amount = total,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }

@@ -1,5 +1,16 @@
 package com.jabulile.zaka.ui.cards
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import com.jabulile.zaka.ui.components.glass
+import com.jabulile.zaka.ui.theme.hexColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,16 +68,28 @@ fun CardCodeScreen(
     val symbology = mode.symbology(card.number, card.symbology)
     val code = remember(card.number, symbology) { CodeGenerator.of(card.number, symbology) }
 
+    // The card's own colour fills the screen, so the right card is obvious
+    // at a glance from across the counter. The code itself stays on white.
+    val tint = card.tintHex.hexColor()
+    val ink = if (tint.luminance() > .5f) Color(0xFF1D1B16) else Color.White
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(
+                Brush.linearGradient(
+                    listOf(tint, lerp(tint, Color.Black, .35f)),
+                ),
+            )
+            .systemBarsPadding()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
         Text(
             text = card.name,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = ink,
             modifier = Modifier.semantics { heading() },
         )
 
@@ -85,7 +108,9 @@ fun CardCodeScreen(
                     symbology.label,
                     card.name,
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(24.dp, RoundedCornerShape(12.dp)),
             )
         }
 
@@ -94,11 +119,17 @@ fun CardCodeScreen(
         Text(
             text = card.number,
             style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = ink,
             textAlign = TextAlign.Center,
         )
 
         if (offered.size > 1) {
-            SingleChoiceSegmentedButtonRow {
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .glass(shape = RoundedCornerShape(24.dp), elevation = 0.dp)
+                    .padding(6.dp),
+            ) {
                 offered.forEachIndexed { index, candidate ->
                     SegmentedButton(
                         selected = mode == candidate,
@@ -114,7 +145,11 @@ fun CardCodeScreen(
         }
 
         TextButton(onClick = onClose) {
-            Text(stringResource(R.string.card_done))
+            Text(
+                text = stringResource(R.string.card_done),
+                color = ink,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 }

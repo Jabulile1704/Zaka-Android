@@ -1,5 +1,15 @@
 package com.jabulile.zaka.ui.cards
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import com.jabulile.zaka.ui.components.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -106,9 +116,22 @@ private fun CardTile(
     val editLabel = stringResource(R.string.card_edit_action)
     val deleteLabel = stringResource(R.string.card_delete_action)
 
-    OutlinedCard(
+    // Drawn as the card itself: its colour as a glossy gradient, its name
+    // large, the way it looks when you pull it out of a wallet.
+    val tint = card.tintHex.hexColor()
+    val ink = if (tint.luminance() > .5f) Color(0xFF1D1B16) else Color.White
+    val shape = RoundedCornerShape(26.dp)
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .height(132.dp)
+            .shadow(14.dp, shape, ambientColor = tint, spotColor = tint)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(tint, lerp(tint, Color.Black, .3f))))
+            .background(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.Transparent)),
+            )
+            .border(1.dp, Color.White.copy(alpha = .4f), shape)
             .clickable(
                 onClickLabel = stringResource(R.string.card_show_action),
                 onClick = onShow,
@@ -120,48 +143,41 @@ private fun CardTile(
                     CustomAccessibilityAction(editLabel) { onEdit(); true },
                     CustomAccessibilityAction(deleteLabel) { onDelete(); true },
                 )
-            },
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(width = 10.dp, height = 64.dp)
-                    .background(
-                        card.tintHex.hexColor(),
-                        RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
-                    ),
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
-                Text(text = card.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = if (card.lastFour.isEmpty()) {
-                        card.symbology.label
-                    } else {
-                        stringResource(R.string.card_last_four, card.lastFour)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-            Icon(
-                imageVector = ZakaIcons.Next,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 12.dp),
-            )
-        }
+            .padding(20.dp),
+    ) {
+        Text(
+            text = card.name,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = ink,
+            modifier = Modifier.align(Alignment.TopStart),
+        )
+        Text(
+            text = if (card.lastFour.isEmpty()) {
+                card.symbology.label
+            } else {
+                stringResource(R.string.card_last_four, card.lastFour)
+            },
+            style = MaterialTheme.typography.titleMedium,
+            color = ink.copy(alpha = .85f),
+            modifier = Modifier.align(Alignment.BottomStart),
+        )
+        Icon(
+            imageVector = ZakaIcons.Next,
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
     }
 }
 
 @Composable
 private fun AddCardRow(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedCard(
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .glass(shape = RoundedCornerShape(26.dp), elevation = 4.dp)
             .clickable(onClick = onAdd),
     ) {
         Row(

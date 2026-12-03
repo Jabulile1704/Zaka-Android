@@ -1,5 +1,6 @@
 package com.jabulile.zaka.ui.insights
 
+import com.jabulile.zaka.ui.components.glass
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -86,6 +87,9 @@ fun InsightsScreen(
             total = state.total,
             perDay = state.perDay,
             change = state.changeFromPrevious,
+            modifier = Modifier
+                .glass()
+                .padding(vertical = 24.dp, horizontal = 20.dp),
         )
 
         if (state.loaded && state.slices.isEmpty()) {
@@ -99,13 +103,21 @@ fun InsightsScreen(
 
         StylePicker(style = state.style, onStyle = onStyle)
 
-        when (state.style) {
-            BreakdownStyle.DONUT -> {
-                SpendDonut(slices = state.slices, total = state.total)
-                Legend(slices = state.slices, total = state.total)
-            }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glass()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            when (state.style) {
+                BreakdownStyle.DONUT -> {
+                    SpendDonut(slices = state.slices, total = state.total)
+                    Legend(slices = state.slices, total = state.total)
+                }
 
-            BreakdownStyle.BARS -> SpendBars(slices = state.slices, total = state.total)
+                BreakdownStyle.BARS -> SpendBars(slices = state.slices, total = state.total)
+            }
         }
     }
 }

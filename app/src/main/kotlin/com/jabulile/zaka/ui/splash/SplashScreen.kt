@@ -1,5 +1,6 @@
 package com.jabulile.zaka.ui.splash
 
+import com.jabulile.zaka.ui.components.zakaGlow
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -143,6 +144,7 @@ fun SplashScreen(
         modifier = modifier
             .fillMaxSize()
             .background(Paper)
+            .zakaGlow()
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

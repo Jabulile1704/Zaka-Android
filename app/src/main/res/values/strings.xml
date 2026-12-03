@@ -108,6 +108,10 @@
     <!-- Budget -->
     <string name="tab_budget">Budget</string>
     <string name="add_expense">Add an expense</string>
+    <string name="sheet_new_expense">New expense</string>
+    <string name="sheet_edit_expense">Edit expense</string>
+    <string name="sheet_new_card">New card</string>
+    <string name="sheet_edit_card">Edit card</string>
     <string name="budget_set_income">Set income</string>
     <string name="budget_edit_income">Edit income</string>
     <string name="budget_no_income">Tell Zaka what comes in each month and this screen will tell you what is left of it.</string>

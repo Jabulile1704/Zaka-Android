@@ -1,5 +1,7 @@
 package com.jabulile.zaka.ui.onboarding
 
+import com.jabulile.zaka.ui.components.glass
+import com.jabulile.zaka.ui.components.zakaGlow
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -93,7 +95,13 @@ fun OnboardingScreen(
 
     BackHandler(enabled = index > 0) { index -= 1 }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .zakaGlow(),
+        containerColor = Color.Transparent,
+    ) { insets ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -134,8 +142,8 @@ fun OnboardingScreen(
                     Box(
                         modifier = Modifier
                             .size(width = 196.dp, height = 290.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(current.tint)
+                            .glass(shape = RoundedCornerShape(32.dp))
+                            .background(current.tint.copy(alpha = .55f))
                             .clearAndSetSemantics { contentDescription = "" },
                         contentAlignment = Alignment.Center,
                     ) {
