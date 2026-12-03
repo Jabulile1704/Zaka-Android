@@ -1,5 +1,7 @@
 package com.jabulile.zaka.ui.theme
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -44,8 +46,17 @@ fun ZakaTheme(
         motionScheme = MotionScheme.expressive(),
         shapes = ZakaShapes,
         typography = ZakaTypography,
-        content = content,
-    )
+    ) {
+        // The glass screens sit on a see-through Scaffold, and a transparent
+        // container gives Material nothing to derive a content colour from,
+        // so text with no colour of its own fell back to plain black: fine
+        // on the light glass, unreadable on the dark. Every screen now
+        // starts from the theme's own on-background colour instead.
+        CompositionLocalProvider(
+            LocalContentColor provides colorScheme.onBackground,
+            content = content,
+        )
+    }
 }
 
 /** Colours Zaka needs that Material's scheme has no role for. */

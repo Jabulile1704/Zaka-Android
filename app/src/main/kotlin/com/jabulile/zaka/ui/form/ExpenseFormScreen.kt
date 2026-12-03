@@ -1,5 +1,6 @@
 package com.jabulile.zaka.ui.form
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -242,7 +243,7 @@ internal fun AmountEntry(
                 decorationBox = { field ->
                     Box {
                         if (text.isEmpty()) {
-                            Text(text = "0.00", style = figure, color = ink.copy(alpha = 0.12f))
+                            Text(text = "0.00", style = figure, color = ink.copy(alpha = 0.3f))
                         }
                         field()
                     }
@@ -319,7 +320,16 @@ private fun CategoryPill(
         modifier = Modifier
             .height(44.dp)
             .clip(CircleShape)
-            .background(if (chosen) hue.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.5f))
+            // An unchosen pill was half-white in both themes, which put light
+            // dark-mode text on an almost white pill. It now tints from the
+            // theme, so its label reads in either.
+            .background(
+                if (chosen) {
+                    hue.copy(alpha = 0.18f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+                },
+            )
             .border(
                 border = if (chosen) BorderStroke(1.5.dp, hue) else BorderStroke(1.dp, line),
                 shape = CircleShape,
@@ -359,7 +369,15 @@ private fun InputBox(
             .fillMaxWidth()
             .height(52.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.6f))
+            // White wash on light glass; a faint light wash on dark glass, so
+            // the light text typed into it stays readable.
+            .background(
+                if (isSystemInDarkTheme()) {
+                    Color.White.copy(alpha = 0.07f)
+                } else {
+                    Color.White.copy(alpha = 0.6f)
+                },
+            )
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),

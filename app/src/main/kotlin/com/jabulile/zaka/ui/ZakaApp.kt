@@ -206,6 +206,10 @@ fun ZakaApp(
             // The backdrop behind this Scaffold is the background now, so the
             // Scaffold must not paint its own over the orbs.
             containerColor = Color.Transparent,
+            // Transparent has no matching content colour of its own, so say
+            // which one: without this, unstyled text inherits black and
+            // vanishes on dark glass.
+            contentColor = MaterialTheme.colorScheme.onBackground,
             snackbarHost = { SnackbarHost(snackbars) },
             floatingActionButton = {
                 // Add left the navigation bar. It sat in the middle of five
@@ -564,7 +568,10 @@ private fun EditCard(
         closeLabel = stringResource(R.string.form_close),
         onClose = onClose,
     ) {
-        Scaffold(containerColor = Color.Transparent) { insets ->
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+        ) { insets ->
             CardFormScreen(
                 state = state,
                 onName = form::nameChanged,
