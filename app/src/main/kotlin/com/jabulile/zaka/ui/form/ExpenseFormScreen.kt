@@ -179,7 +179,7 @@ fun ExpenseFormScreen(
 }
 
 @Composable
-private fun FieldLabel(text: String) {
+internal fun FieldLabel(text: String) {
     Text(
         text = text,
         fontSize = 13.sp,
@@ -195,7 +195,7 @@ private fun FieldLabel(text: String) {
  * quieter than the rands, as the design sets them.
  */
 @Composable
-private fun AmountEntry(
+internal fun AmountEntry(
     text: String,
     onChange: (String) -> Unit,
     focus: FocusRequester,
@@ -286,17 +286,18 @@ private class CentsQuieter(private val colour: Color) : VisualTransformation {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CategoryPills(
-    selected: ExpenseCategory,
+internal fun CategoryPills(
+    selected: ExpenseCategory?,
     onChoose: (ExpenseCategory) -> Unit,
     modifier: Modifier = Modifier,
+    categories: List<ExpenseCategory> = ExpenseCategory.entries,
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ExpenseCategory.entries.forEach { category ->
+        categories.forEach { category ->
             CategoryPill(
                 category = category,
                 chosen = category == selected,

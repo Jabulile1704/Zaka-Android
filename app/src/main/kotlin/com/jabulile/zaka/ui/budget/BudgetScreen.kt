@@ -73,13 +73,11 @@ import kotlin.math.roundToInt
 fun BudgetScreen(
     state: BudgetUiState,
     onSetIncome: (Double) -> Unit,
-    onSetBudget: (ExpenseCategory, Double) -> Unit,
-    onRemoveBudget: (ExpenseCategory) -> Unit,
+    onAddBudget: () -> Unit,
+    onEditBudget: (ExpenseCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var editingIncome by rememberSaveable { mutableStateOf(false) }
-    var editingCategory by rememberSaveable { mutableStateOf<ExpenseCategory?>(null) }
-    var choosingCategory by rememberSaveable { mutableStateOf(false) }
 
     if (editingIncome) {
         AmountDialog(
@@ -91,39 +89,6 @@ fun BudgetScreen(
                 editingIncome = false
             },
             onCancel = { editingIncome = false },
-        )
-    }
-
-    editingCategory?.let { category ->
-        val current = state.summary.lines.firstOrNull { it.category == category }?.budget ?: 0.0
-        AmountDialog(
-            title = category.label,
-            help = stringResource(R.string.budget_amount_help),
-            initial = current,
-            onDone = { amount ->
-                onSetBudget(category, amount)
-                editingCategory = null
-            },
-            onCancel = { editingCategory = null },
-            onRemove = if (current > 0.0) {
-                {
-                    onRemoveBudget(category)
-                    editingCategory = null
-                }
-            } else {
-                null
-            },
-        )
-    }
-
-    if (choosingCategory) {
-        CategoryPicker(
-            categories = state.unbudgeted,
-            onPick = { category ->
-                choosingCategory = false
-                editingCategory = category
-            },
-            onCancel = { choosingCategory = false },
         )
     }
 
@@ -145,7 +110,7 @@ fun BudgetScreen(
                 GlassIconButton(
                     icon = LineIcons.Plus,
                     contentDescription = stringResource(R.string.budget_add_another),
-                    onClick = { choosingCategory = true },
+                    onClick = onAddBudget,
                     enabled = state.unbudgeted.isNotEmpty(),
                 )
             }
@@ -169,7 +134,7 @@ fun BudgetScreen(
                 )
             }
             items(items = state.summary.lines, key = { it.category.raw }) { line ->
-                BudgetCard(line = line, onClick = { editingCategory = line.category })
+                BudgetCard(line = line, onClick = { onEditBudget(line.category) })
             }
         }
     }

@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jabulile.zaka.R
+import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.data.BudgetRepository
 import com.jabulile.zaka.data.ExpenseRepository
 import com.jabulile.zaka.data.LoyaltyCardRepository
@@ -62,6 +63,7 @@ import com.jabulile.zaka.ui.theme.WarmOrbs
 import com.jabulile.zaka.ui.theme.ZakaBackdrop
 import com.jabulile.zaka.ui.theme.ZakaFormSheet
 import com.jabulile.zaka.ui.budget.BudgetScreen
+import com.jabulile.zaka.ui.budget.BudgetSheet
 import com.jabulile.zaka.ui.budget.BudgetViewModel
 import com.jabulile.zaka.ui.expenses.ExpensesScreen
 import com.jabulile.zaka.ui.expenses.ExpensesViewModel
@@ -116,6 +118,9 @@ fun ZakaApp(
     }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    // The budget sheet: open, and which category it edits (null when adding).
+    var budgetSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var budgetEditing by rememberSaveable { mutableStateOf<ExpenseCategory?>(null) }
     var cardShown by rememberSaveable { mutableStateOf<Long?>(null) }
     var cardEdited by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingCard by rememberSaveable { mutableStateOf(false) }
@@ -231,6 +236,14 @@ fun ZakaApp(
                     budgets = budgets,
                     expenses = expenses,
                     preferences = preferences,
+                    onAddBudget = {
+                        budgetEditing = null
+                        budgetSheetOpen = true
+                    },
+                    onEditBudget = {
+                        budgetEditing = it
+                        budgetSheetOpen = true
+                    },
                     modifier = content,
                 )
 
@@ -251,6 +264,27 @@ fun ZakaApp(
                 )
             }
         }
+    }
+
+    if (budgetSheetOpen) {
+        val budgetModel: BudgetViewModel =
+            viewModel(factory = BudgetViewModel.factory(budgets, expenses, preferences))
+        val budgetState by budgetModel.state.collectAsStateWithLifecycle()
+        val close = { budgetSheetOpen = false }
+        BackHandler(onBack = close)
+        BudgetSheet(
+            state = budgetState,
+            editing = budgetEditing,
+            onSave = { category, amount ->
+                budgetModel.setBudget(category, amount)
+                close()
+            },
+            onRemove = {
+                budgetModel.removeBudget(it)
+                close()
+            },
+            onClose = close,
+        )
     }
 
     if (adding) {
@@ -466,6 +500,8 @@ private fun Budget(
     budgets: BudgetRepository,
     expenses: ExpenseRepository,
     preferences: ZakaPreferences,
+    onAddBudget: () -> Unit,
+    onEditBudget: (ExpenseCategory) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val model: BudgetViewModel =
@@ -475,8 +511,8 @@ private fun Budget(
     BudgetScreen(
         state = state,
         onSetIncome = model::setIncome,
-        onSetBudget = model::setBudget,
-        onRemoveBudget = model::removeBudget,
+        onAddBudget = onAddBudget,
+        onEditBudget = onEditBudget,
         modifier = modifier,
     )
 }

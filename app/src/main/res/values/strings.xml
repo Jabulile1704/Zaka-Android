@@ -139,6 +139,10 @@
     <string name="insights_by_category">By category</string>
     <string name="insights_more_than">%1$s more than %2$s</string>
     <string name="insights_less_than">%1$s less than %2$s</string>
+    <string name="budget_new">New budget</string>
+    <string name="budget_edit">Edit budget</string>
+    <string name="budget_save_budget">Save budget</string>
+    <string name="budget_remove_budget">Remove this budget</string>
     <string name="budget_monthly">Monthly budget</string>
     <string name="budget_summary_left">%1$s left · %2$d days in</string>
     <string name="budget_summary_over">%1$s over · %2$d days in</string>
