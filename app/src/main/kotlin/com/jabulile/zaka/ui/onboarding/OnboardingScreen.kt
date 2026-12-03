@@ -46,6 +46,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jabulile.zaka.R
 import com.jabulile.zaka.ui.cards.CardsQuickAccess
+import com.jabulile.zaka.ui.theme.DefaultOrbs
+import com.jabulile.zaka.ui.theme.GlassSurface
+import com.jabulile.zaka.ui.theme.WarmOrbs
+import com.jabulile.zaka.ui.theme.ZakaBackdrop
 
 /** One page of the tutorial. */
 private data class Page(
@@ -93,7 +97,16 @@ fun OnboardingScreen(
 
     BackHandler(enabled = index > 0) { index -= 1 }
 
-    Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+    // The orbs swap sides with every other page, so turning a page changes the
+    // light as well as the words.
+    ZakaBackdrop(
+        modifier = modifier,
+        orbs = if (index % 2 == 0) DefaultOrbs else WarmOrbs,
+    ) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+    ) { insets ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -131,15 +144,23 @@ fun OnboardingScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Box(
+                    GlassSurface(
                         modifier = Modifier
                             .size(width = 196.dp, height = 290.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(current.tint)
                             .clearAndSetSemantics { contentDescription = "" },
+                        shape = RoundedCornerShape(28.dp),
+                    ) {
+                    Box(
+                        // The page's own tint, laid over the glass rather than
+                        // instead of it: at this alpha it reads as the panel
+                        // being lit that colour.
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(current.tint.copy(alpha = 0.45f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         OnboardingArtwork(current.art)
+                    }
                     }
 
                     Spacer(Modifier.height(28.dp))
@@ -234,6 +255,7 @@ fun OnboardingScreen(
                 )
             }
         }
+    }
     }
 }
 

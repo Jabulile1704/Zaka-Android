@@ -47,9 +47,10 @@ import kotlin.math.abs
 import com.jabulile.zaka.core.SpendBreakdown
 import com.jabulile.zaka.core.SpendSlice
 import com.jabulile.zaka.data.BreakdownStyle
-import com.jabulile.zaka.ui.components.CategoryMark
+import com.jabulile.zaka.ui.components.CategoryDot
 import com.jabulile.zaka.ui.components.MoneyText
 import com.jabulile.zaka.ui.components.ZakaIcons
+import com.jabulile.zaka.ui.theme.GlassSurface
 import com.jabulile.zaka.ui.theme.color
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -72,7 +73,9 @@ fun InsightsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            // Room at the bottom for the navigation bar, which floats clear
+            // of the edge rather than sitting on it.
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         MonthStepper(
@@ -82,11 +85,17 @@ fun InsightsScreen(
             onNext = onNext,
         )
 
-        Totals(
-            total = state.total,
-            perDay = state.perDay,
-            change = state.changeFromPrevious,
-        )
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+        ) {
+            Totals(
+                total = state.total,
+                perDay = state.perDay,
+                change = state.changeFromPrevious,
+                modifier = Modifier.padding(vertical = 24.dp, horizontal = 20.dp),
+            )
+        }
 
         if (state.loaded && state.slices.isEmpty()) {
             Text(
@@ -99,13 +108,26 @@ fun InsightsScreen(
 
         StylePicker(style = state.style, onStyle = onStyle)
 
-        when (state.style) {
-            BreakdownStyle.DONUT -> {
-                SpendDonut(slices = state.slices, total = state.total)
-                Legend(slices = state.slices, total = state.total)
-            }
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                when (state.style) {
+                    BreakdownStyle.DONUT -> {
+                        SpendDonut(slices = state.slices, total = state.total)
+                        Legend(slices = state.slices, total = state.total)
+                    }
 
-            BreakdownStyle.BARS -> SpendBars(slices = state.slices, total = state.total)
+                    BreakdownStyle.BARS -> SpendBars(
+                        slices = state.slices,
+                        total = state.total,
+                    )
+                }
+            }
         }
     }
 }
@@ -401,13 +423,21 @@ private fun SpendBars(
 private fun SliceMark(slice: SpendSlice, modifier: Modifier = Modifier) {
     val category = slice.category
     if (category != null) {
-        CategoryMark(category = category, modifier = modifier, size = 28.dp)
+        // A lit dot rather than the filled glyph tile: on a glass panel a row
+        // of 28dp tiles reads as a row of competing surfaces.
+        CategoryDot(category = category, modifier = modifier)
     } else {
         Box(
             modifier = modifier
-                .size(28.dp)
-                .background(MaterialTheme.colorScheme.outline, CircleShape),
-        )
+                .size(26.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .background(MaterialTheme.colorScheme.outline, CircleShape),
+            )
+        }
     }
 }
 

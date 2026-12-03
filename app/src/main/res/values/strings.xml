@@ -7,7 +7,7 @@
     <string name="tab_insights">Insights</string>
     <string name="tab_cards">Cards</string>
 
-    <string name="month_to_date">This month</string>
+    <string name="spent_this_month">Spent this month</string>
 
     <string name="expense_edit_action">Edit this expense</string>
     <string name="expense_delete_action">Delete this expense</string>
@@ -149,4 +149,7 @@
     <string name="tutorial_tile_manual">Pull down your Quick Settings, tap the pencil, and drag the Zaka tile in.</string>
     <string name="tutorial_side_key">On a Samsung you can also set a double press of the side button to open Zaka: Settings › Advanced features › Side button › Double press › Open app.</string>
     <string name="tutorial_side_key_open">Open settings</string>
+    <string name="budget_ring_left">left</string>
+    <string name="budget_ring_over">over</string>
+    <string name="card_brightness_boosted">Brightness boosted</string>
 </resources>

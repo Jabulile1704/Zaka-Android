@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -30,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.LoyaltyCard
 import com.jabulile.zaka.ui.components.ZakaIcons
+import com.jabulile.zaka.ui.theme.GlassLevel
+import com.jabulile.zaka.ui.theme.GlassSurface
 import com.jabulile.zaka.ui.theme.hexColor
 
 /**
@@ -48,8 +53,11 @@ fun CardsScreen(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp),
+        // Negative spacing: the cards overlap like cards in a wallet, each one
+        // tucked a little under the one below it. The visible strip of each is
+        // its name and number, which is all you need to pick one out.
+        verticalArrangement = Arrangement.spacedBy((-18).dp),
     ) {
         if (state.loaded && state.cards.isEmpty()) {
             item { EmptyCards() }
@@ -64,10 +72,15 @@ fun CardsScreen(
             )
         }
 
-        item { AddCardRow(onAdd = onAdd) }
-
-        if (state.cards.isNotEmpty()) {
-            item { ExportCardsRow(onExport = onExport) }
+        item {
+            // Spaced back out: the overlap is for the cards themselves, not
+            // for the rows under them.
+            Column(modifier = Modifier.padding(top = 26.dp)) {
+                AddCardRow(onAdd = onAdd)
+                if (state.cards.isNotEmpty()) {
+                    ExportCardsRow(onExport = onExport)
+                }
+            }
         }
     }
 }
@@ -106,9 +119,37 @@ private fun CardTile(
     val editLabel = stringResource(R.string.card_edit_action)
     val deleteLabel = stringResource(R.string.card_delete_action)
 
-    OutlinedCard(
+    val tint = card.tintHex.hexColor()
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .height(112.dp)
+            .shadow(
+                elevation = 14.dp,
+                shape = RoundedCornerShape(24.dp),
+                clip = false,
+                ambientColor = tint,
+                spotColor = tint,
+            )
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                // Its own colour into a darker shade of itself, which is what
+                // makes a flat rectangle read as a physical card. Darkened by
+                // multiplying the channels rather than blending towards a
+                // fixed brown, so a blue card stays blue.
+                Brush.linearGradient(
+                    listOf(
+                        tint,
+                        Color(
+                            red = tint.red * 0.45f,
+                            green = tint.green * 0.45f,
+                            blue = tint.blue * 0.45f,
+                            alpha = 1f,
+                        ),
+                    ),
+                ),
+            )
             .clickable(
                 onClickLabel = stringResource(R.string.card_show_action),
                 onClick = onShow,
@@ -122,50 +163,51 @@ private fun CardTile(
                 )
             },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(width = 10.dp, height = 64.dp)
-                    .background(
-                        card.tintHex.hexColor(),
-                        RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
-                    ),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 18.dp),
+        ) {
+            Text(
+                text = card.name,
+                style = MaterialTheme.typography.titleLarge,
+                // White on the card whatever the tint: these are brand
+                // colours a user typed in, so there is no guarantee the
+                // theme's onSurface would be readable on one.
+                color = Color.White,
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
-                Text(text = card.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = if (card.lastFour.isEmpty()) {
-                        card.symbology.label
-                    } else {
-                        stringResource(R.string.card_last_four, card.lastFour)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                imageVector = ZakaIcons.Next,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 12.dp),
+            Text(
+                text = if (card.lastFour.isEmpty()) {
+                    card.symbology.label
+                } else {
+                    stringResource(R.string.card_last_four, card.lastFour)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.78f),
             )
         }
+        Icon(
+            imageVector = ZakaIcons.Next,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.7f),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 16.dp, top = 22.dp),
+        )
     }
 }
 
 @Composable
 private fun AddCardRow(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onAdd),
+    GlassSurface(
+        modifier = modifier.fillMaxWidth(),
+        level = GlassLevel.Floating,
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onAdd)
+                .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

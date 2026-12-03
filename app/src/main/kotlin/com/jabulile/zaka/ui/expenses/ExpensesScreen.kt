@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,16 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -46,9 +45,10 @@ import com.jabulile.zaka.R
 import com.jabulile.zaka.core.DayGroup
 import com.jabulile.zaka.core.Expense
 import com.jabulile.zaka.core.Money
-import com.jabulile.zaka.ui.components.CategoryMark
+import com.jabulile.zaka.ui.components.CategoryDot
 import com.jabulile.zaka.ui.components.MoneyText
 import com.jabulile.zaka.ui.components.ZakaIcons
+import com.jabulile.zaka.ui.theme.GlassSurface
 import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlin.math.abs
@@ -72,7 +72,14 @@ fun ExpensesScreen(
         return
     }
 
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        // The navigation bar floats clear of the bottom edge and the add
+        // button sits above it, so the last row needs room to be scrolled out
+        // from under both rather than stopping behind them.
+        contentPadding = PaddingValues(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         item(key = "header") { MonthHeader(state = state) }
         item(key = "filters") {
             FilterRow(selected = state.filter, onFilter = onFilter)
@@ -80,13 +87,11 @@ fun ExpensesScreen(
 
         state.visibleDays.forEach { day ->
             item(key = "day-${day.day}") {
-                DayHeading(day = day, today = state.today)
-            }
-            items(items = day.expenses, key = { it.id }) { expense ->
-                ExpenseRow(
-                    expense = expense,
-                    onEdit = { onEdit(expense.id) },
-                    onDelete = { onDelete(expense.id) },
+                DayCard(
+                    day = day,
+                    today = state.today,
+                    onEdit = onEdit,
+                    onDelete = onDelete,
                 )
             }
         }
@@ -112,8 +117,8 @@ private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Read through LocalConfiguration, not Locale.getDefault(): the
         // static read is invisible to composition, so the heading would keep
@@ -128,38 +133,57 @@ private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
             modifier = Modifier.semantics { heading() },
         )
 
-        MoneyText(
-            amount = state.monthTotal,
-            style = MaterialTheme.typography.displaySmall,
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
         ) {
-            Text(
-                text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (change != null) {
-                Text("·", color = MaterialTheme.colorScheme.outline)
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
-                    text = stringResource(
-                        if (change >= 0) R.string.month_change_up else R.string.month_change_down,
-                        abs(change * 100).roundToInt(),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(R.string.spent_this_month),
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-        }
+                MoneyText(
+                    amount = state.monthTotal,
+                    style = MaterialTheme.typography.displaySmall,
+                )
 
-        if (state.recentMonths.size > 1) {
-            MonthTrend(
-                totals = state.recentMonths,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.per_day_rate, Money.rounded(state.perDay)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (change != null) {
+                        Text("·", color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            text = stringResource(
+                                if (change >= 0) {
+                                    R.string.month_change_up
+                                } else {
+                                    R.string.month_change_down
+                                },
+                                abs(change * 100).roundToInt(),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (state.recentMonths.size > 1) {
+                    MonthTrend(
+                        totals = state.recentMonths,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -274,6 +298,47 @@ private fun ExportRow(onExport: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * One day: its date and total as a heading, its expenses on one pane of glass.
+ *
+ * The day used to be a sticky-ish heading followed by loose rows separated by
+ * dividers. Grouping each day onto its own panel is what makes the list read
+ * as a stack of days rather than as one long ledger, and it means the dividers
+ * can go: the edge of the glass already says where a day ends.
+ *
+ * One list item rather than one per expense, so the panel can be drawn as a
+ * single rounded surface. A day holds a handful of rows, so nothing is lost by
+ * composing them together.
+ */
+@Composable
+private fun DayCard(
+    day: DayGroup,
+    today: LocalDate,
+    onEdit: (Long) -> Unit,
+    onDelete: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DayHeading(day = day, today = today)
+        GlassSurface(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                day.expenses.forEach { expense ->
+                    ExpenseRow(
+                        expense = expense,
+                        onEdit = { onEdit(expense.id) },
+                        onDelete = { onDelete(expense.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DayHeading(
     day: DayGroup,
@@ -284,7 +349,7 @@ private fun DayHeading(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 4.dp)
             // One announcement for the heading, not two unrelated fragments.
             .clearAndSetSemantics {
                 heading()
@@ -295,16 +360,15 @@ private fun DayHeading(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         MoneyText(
             amount = day.total,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -358,34 +422,53 @@ private fun ExpenseRow(
         // too easy to lose an expense to.
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
-        backgroundContent = { DeleteBackground() },
+        backgroundContent = {
+            // Only while the row is actually being pushed. The row used to be
+            // an opaque ListItem, which hid this; on glass the row is
+            // transparent, so a bin icon drawn at rest showed through every
+            // row in the list, on top of the amount.
+            if (swipe.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                DeleteBackground()
+            }
+        },
     ) {
-        ListItem(
+        // Not a ListItem: that paints an opaque container, which would put a
+        // solid band over the glass it is sitting on. The row is laid out by
+        // hand so the panel shows through it.
+        Row(
             modifier = Modifier
+                .fillMaxWidth()
                 .clickable(
                     onClickLabel = stringResource(R.string.expense_edit_action),
                     onClick = onEdit,
                 )
-                .semantics { customActions = rowActions },
-            headlineContent = { Text(expense.title) },
-            // Only when there is a note to be the headline. Without this an
-            // expense with no note reads "Airtime" above "Airtime".
-            supportingContent = if (expense.hasNote) {
-                { Text(expense.category.label) }
-            } else {
-                null
-            },
-            leadingContent = { CategoryMark(category = expense.category) },
-            trailingContent = {
-                MoneyText(
-                    amount = expense.amount,
-                    style = MaterialTheme.typography.titleMedium,
+                .semantics { customActions = rowActions }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CategoryDot(category = expense.category)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = expense.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-        )
+                // Only when there is a note to be the headline. Without this
+                // an expense with no note reads "Airtime" above "Airtime".
+                if (expense.hasNote) {
+                    Text(
+                        text = expense.category.label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            MoneyText(
+                amount = expense.amount,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
     }
 }
 

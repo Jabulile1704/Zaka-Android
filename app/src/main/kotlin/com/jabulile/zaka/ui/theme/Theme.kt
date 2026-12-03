@@ -11,12 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Material 3 Expressive, not a Liquid Glass impersonation.
+ * Material 3 Expressive, on glass.
  *
- * The iOS app is built on glass that refracts what is behind it; Android has
- * no such material and faking it is the clearest sign of a port. So the
- * information architecture carries over and the surface does not: expressive
- * colour, shape and motion.
+ * The colour, shape and motion are Material's. The surface is the glass the
+ * app's own design asks for, built the way Android can build it rather than
+ * by imitating a backdrop filter — [Glass] explains what that means and where
+ * it differs from the design.
  *
  * Dynamic colour is off by default, which is a deliberate reversal. Letting
  * the wallpaper choose is the Material default and it is usually right, but
