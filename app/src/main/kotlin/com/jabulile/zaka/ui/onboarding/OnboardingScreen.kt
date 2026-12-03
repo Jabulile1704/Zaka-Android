@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -322,7 +321,7 @@ private fun BudgetArt() {
 /** Three cards fanned out, as if spilling out of a wallet. */
 @Composable
 private fun CardsArt() {
-    BoxWithConstraints(modifier = Modifier.size(width = 320.dp, height = 340.dp)) {
+    Box(modifier = Modifier.size(width = 320.dp, height = 340.dp)) {
         listOf(
             Triple(20, -6f, listOf(Color(0xFF10684F), Color(0xFF003828))),
             Triple(80, 3f, listOf(Color(0xFF2F6FB5), Color(0xFF143764))),
