@@ -26,4 +26,13 @@ interface LoyaltyCardDao {
 
     @Query("DELETE FROM loyalty_cards WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM loyalty_cards ORDER BY added_at DESC, id DESC")
+    suspend fun all(): List<LoyaltyCardEntity>
+
+    @Insert
+    suspend fun insertAll(cards: List<LoyaltyCardEntity>)
+
+    @Query("DELETE FROM loyalty_cards")
+    suspend fun deleteAll()
 }

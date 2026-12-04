@@ -77,10 +77,21 @@ class ZakaPreferences(context: Context) {
      */
     val monthlyIncomeFlow: StateFlow<Double> = income.asStateFlow()
 
+    /**
+     * Whether Zaka asks for a fingerprint, face or the phone's screen lock
+     * before showing anything. Off until the person turns it on.
+     */
+    var appLockEnabled: Boolean
+        get() = preferences.getBoolean(KEY_APP_LOCK, false)
+        set(value) {
+            preferences.edit().putBoolean(KEY_APP_LOCK, value).commit()
+        }
+
     private companion object {
         const val FILE_NAME = "zaka"
         const val KEY_BREAKDOWN_STYLE = "insights.breakdown.style"
         const val KEY_TUTORIAL_SEEN = "tutorial.seen"
         const val KEY_MONTHLY_INCOME = "budget.income"
+        const val KEY_APP_LOCK = "security.app_lock"
     }
 }

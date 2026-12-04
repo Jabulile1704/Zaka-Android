@@ -4,7 +4,6 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.DisposableEffect
@@ -15,13 +14,71 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.util.Consumer
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jabulile.zaka.ui.lock.DeviceAuth
+import com.jabulile.zaka.ui.lock.LockScreen
+import com.jabulile.zaka.ui.settings.LockControls
 import com.jabulile.zaka.ui.ZakaApp
 import com.jabulile.zaka.ui.ZakaDestination
 import com.jabulile.zaka.ui.onboarding.OnboardingScreen
 import com.jabulile.zaka.ui.splash.SplashScreen
 import com.jabulile.zaka.ui.theme.ZakaTheme
 
-class MainActivity : ComponentActivity() {
+/**
+ * A FragmentActivity rather than a plain ComponentActivity only because the
+ * system's fingerprint and screen-lock prompt is delivered as a fragment.
+ */
+class MainActivity : FragmentActivity() {
+    private val zaka get() = application as ZakaApplication
+    private lateinit var auth: DeviceAuth
+
+    private val lockControls = object : LockControls {
+        override val enabled get() = zaka.preferences.appLockEnabled
+
+        override fun enable(onEnabled: () -> Unit): Boolean {
+            if (!auth.available()) return false
+            // Confirmed once before it is turned on, so nobody turns on a
+            // lock they then find they cannot get past.
+            auth.authenticate(
+                title = getString(R.string.lock_enable_title),
+                subtitle = getString(R.string.lock_prompt_subtitle),
+            ) {
+                zaka.preferences.appLockEnabled = true
+                onEnabled()
+            }
+            return true
+        }
+
+        override fun disable() {
+            zaka.preferences.appLockEnabled = false
+            zaka.appLock.settingChanged()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        zaka.appLock.onForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        zaka.appLock.onBackground()
+    }
+
+    private fun unlock() {
+        // A screen lock removed since the lock was turned on would leave no
+        // way in at all, so in that one case the lock lets the person through.
+        if (!auth.available()) {
+            zaka.appLock.unlock()
+            return
+        }
+        auth.authenticate(
+            title = getString(R.string.lock_prompt_title),
+            subtitle = getString(R.string.lock_prompt_subtitle),
+        ) { zaka.appLock.unlock() }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate, as the platform requires. The window splash
         // exists only to stop a white flash between the launcher and the first
@@ -41,7 +98,7 @@ class MainActivity : ComponentActivity() {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
 
-        val zaka = application as ZakaApplication
+        auth = DeviceAuth(this)
 
         setContent {
             // Which tab an outside caller asked for: the Quick Settings tile
@@ -62,6 +119,7 @@ class MainActivity : ComponentActivity() {
                 var tutorialDone by rememberSaveable {
                     mutableStateOf(zaka.preferences.tutorialSeen)
                 }
+                val locked by zaka.appLock.locked.collectAsStateWithLifecycle()
 
                 when {
                     !splashDone -> SplashScreen(onFinished = { splashDone = true })
@@ -73,11 +131,15 @@ class MainActivity : ComponentActivity() {
                         },
                     )
 
+                    locked -> LockScreen(onUnlock = ::unlock)
+
                     else -> ZakaApp(
                         expenses = zaka.expenses,
                         cards = zaka.cards,
                         budgets = zaka.budgets,
                         preferences = zaka.preferences,
+                        backups = zaka.backups,
+                        lock = lockControls,
                         openTab = requested,
                         onTabOpened = { requested = null },
                     )
