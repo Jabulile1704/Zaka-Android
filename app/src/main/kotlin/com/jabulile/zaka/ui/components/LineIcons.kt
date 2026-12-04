@@ -52,6 +52,20 @@ object LineIcons {
 
     val Next: ImageVector = line("Next", "M9 6l6 6l-6 6", width = 2.2f)
 
+    /** Two sliders, for settings. */
+    val Settings: ImageVector = line(
+        "Settings",
+        "M4 7h9M17 7h3M4 17h3M11 17h9",
+        "M15 5a2 2 0 1 1 0 4a2 2 0 1 1 0 -4",
+        "M9 15a2 2 0 1 1 0 4a2 2 0 1 1 0 -4",
+    )
+
+    val Lock: ImageVector = line(
+        "Lock",
+        "M6 11h12v9H6z",
+        "M8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+    )
+
     private fun line(name: String, vararg paths: String, width: Float = 2f): ImageVector =
         ImageVector.Builder(
             name = name,

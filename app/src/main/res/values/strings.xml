@@ -153,4 +153,29 @@
     <string name="cards_brightness_note">Screen brightens automatically when a barcode is shown</string>
     <string name="income_left_of_your">%1$s left of your %2$s income</string>
     <string name="income_over_by_of">%1$s over your %2$s income</string>
+
+    <!-- Settings: backup and app lock -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_lock_heading">App lock</string>
+    <string name="settings_lock_body">Ask for your fingerprint, face or screen lock when Zaka opens, and after it has been away for 30 seconds.</string>
+    <string name="settings_lock_unavailable">Set a screen lock on your phone first, then turn this on.</string>
+    <string name="settings_backup_heading">Backup</string>
+    <string name="settings_backup_body">Save everything to a file you keep, such as in Google Drive or on a computer. Restore it on this phone or a new one. The file isn\'t encrypted, so keep it somewhere private.</string>
+    <string name="settings_backup_save">Save a backup</string>
+    <string name="settings_backup_restore">Restore from a backup</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_save_failed">Couldn\'t save the backup. Try another place.</string>
+    <string name="backup_restored">Restored %1$d expenses, %2$d cards and %3$d budgets</string>
+    <string name="backup_not_zaka">That file isn\'t a Zaka backup.</string>
+    <string name="backup_newer">That backup was made by a newer Zaka. Update the app, then try again.</string>
+    <string name="restore_confirm_title">Replace what\'s on this phone?</string>
+    <string name="restore_confirm_body">Restoring replaces every expense, card, budget and your income here with what\'s in the backup. This can\'t be undone.</string>
+    <string name="restore_confirm_yes">Replace</string>
+    <string name="cancel">Cancel</string>
+    <string name="lock_title">Zaka is locked</string>
+    <string name="lock_body">Unlock to see your spending.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock Zaka</string>
+    <string name="lock_prompt_subtitle">Use your fingerprint, face or screen lock</string>
+    <string name="lock_enable_title">Turn on app lock</string>
 </resources>

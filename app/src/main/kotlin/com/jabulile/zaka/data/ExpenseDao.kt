@@ -47,4 +47,13 @@ interface ExpenseDao {
 
     @Query("DELETE FROM expenses WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM expenses ORDER BY date DESC, id DESC")
+    suspend fun all(): List<ExpenseEntity>
+
+    @Insert
+    suspend fun insertAll(expenses: List<ExpenseEntity>)
+
+    @Query("DELETE FROM expenses")
+    suspend fun deleteAll()
 }

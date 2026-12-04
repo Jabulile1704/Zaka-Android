@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import com.jabulile.zaka.data.AppLock
+import com.jabulile.zaka.data.BackupRepository
 import com.jabulile.zaka.data.BudgetRepository
 import com.jabulile.zaka.data.ExpenseRepository
 import com.jabulile.zaka.data.LoyaltyCardRepository
@@ -53,6 +55,15 @@ class ZakaApplication : Application() {
     val budgets: BudgetRepository by lazy { BudgetRepository(database.budgets()) }
 
     val preferences: ZakaPreferences by lazy { ZakaPreferences(this) }
+
+    val backups: BackupRepository by lazy { BackupRepository(database, preferences) }
+
+    /**
+     * Held by the process rather than the activity, so turning the phone
+     * sideways does not lock the app, and a process the system killed in the
+     * background starts locked again.
+     */
+    val appLock: AppLock by lazy { AppLock(enabled = { preferences.appLockEnabled }) }
 
     private companion object {
         const val SHORTCUT_CARDS = "cards"

@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.jabulile.zaka.ui.components.MoneyFigure
 import com.jabulile.zaka.ui.components.ScreenHeader
+import com.jabulile.zaka.ui.components.GlassIconButton
 import com.jabulile.zaka.ui.components.ZakaType
 import java.time.format.DateTimeFormatter
 import com.jabulile.zaka.R
@@ -85,9 +86,29 @@ fun ExpensesScreen(
     modifier: Modifier = Modifier,
     onExport: () -> Unit = {},
     onFilter: (ExpenseFilter) -> Unit = {},
+    onSettings: () -> Unit = {},
 ) {
+    val locale = LocalConfiguration.current.locales[0]
+    val header = @Composable {
+        ScreenHeader(
+            title = stringResource(R.string.tab_expenses),
+            subtitle = state.today.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)),
+        ) {
+            GlassIconButton(
+                icon = LineIcons.Settings,
+                contentDescription = stringResource(R.string.settings_title),
+                onClick = onSettings,
+            )
+        }
+    }
+
+    // The header stays on the empty screen too: a new phone is exactly
+    // where someone goes looking for "restore a backup".
     if (state.loaded && state.days.isEmpty()) {
-        EmptyExpenses(modifier = modifier.fillMaxSize())
+        Column(modifier = modifier.fillMaxSize()) {
+            header()
+            EmptyExpenses(modifier = Modifier.fillMaxWidth().weight(1f))
+        }
         return
     }
 
@@ -99,13 +120,7 @@ fun ExpensesScreen(
         contentPadding = PaddingValues(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        item(key = "title") {
-            val locale = LocalConfiguration.current.locales[0]
-            ScreenHeader(
-                title = stringResource(R.string.tab_expenses),
-                subtitle = state.today.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)),
-            )
-        }
+        item(key = "title") { header() }
         item(key = "header") { MonthHeader(state = state) }
         item(key = "filters") {
             FilterRow(selected = state.filter, onFilter = onFilter)

@@ -1,6 +1,7 @@
 package com.jabulile.zaka.data
 
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -16,4 +17,13 @@ interface BudgetDao {
 
     @Query("DELETE FROM budgets WHERE category = :category")
     suspend fun remove(category: String)
+
+    @Query("SELECT * FROM budgets")
+    suspend fun all(): List<BudgetEntity>
+
+    @Insert
+    suspend fun insertAll(budgets: List<BudgetEntity>)
+
+    @Query("DELETE FROM budgets")
+    suspend fun deleteAll()
 }

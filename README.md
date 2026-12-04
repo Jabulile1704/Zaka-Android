@@ -37,10 +37,12 @@ Screenshots are from a seeded emulator, not real spending.
 
 ## Where this is
 
-**Version 1.1.0.** All four sprints are done: Expenses, Insights, Budgets and
+**Version 1.3.0.** All four sprints are done: Expenses, Insights, Budgets and
 Cards, the camera scanner, CSV export, the splash and first-run tutorial, and
-the Google Play release work. The glass redesign is the current work in
-progress.
+the Google Play release work. 1.2.0 brought the glass redesign; 1.3.0 adds a
+backup you can save and restore (a JSON file, through the system file picker,
+so still no network and no storage permission) and an optional app lock that
+uses the phone's own fingerprint, face or screen lock.
 
 | Sprint | What it delivers |
 | --- | --- |
@@ -48,6 +50,7 @@ progress.
 | 2 — Data and UI | Room, the Expenses, Add and Insights screens, accessibility |
 | 3 — Cards | Loyalty cards, the camera scanner, CSV export, icon and splash |
 | 4 — Release | Google Play |
+| 1.3.0 | Backup and restore, app lock |
 
 Work is tracked as [issues](https://github.com/Jabulile1704/Zaka-Android/issues)
 on the [board](https://github.com/users/Jabulile1704/projects/12).

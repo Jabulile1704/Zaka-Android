@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.ExpenseCategory
+import com.jabulile.zaka.data.BackupRepository
 import com.jabulile.zaka.data.BudgetRepository
 import com.jabulile.zaka.data.ExpenseRepository
 import com.jabulile.zaka.data.LoyaltyCardRepository
@@ -77,6 +78,8 @@ import com.jabulile.zaka.ui.cards.CardsScreen
 import com.jabulile.zaka.ui.cards.CardsViewModel
 import com.jabulile.zaka.ui.insights.InsightsScreen
 import com.jabulile.zaka.ui.insights.InsightsViewModel
+import com.jabulile.zaka.ui.settings.LockControls
+import com.jabulile.zaka.ui.settings.SettingsHost
 
 /**
  * The four tabs, and the month-to-date total that sits above them wherever you
@@ -101,6 +104,8 @@ fun ZakaApp(
     cards: LoyaltyCardRepository,
     budgets: BudgetRepository,
     preferences: ZakaPreferences,
+    backups: BackupRepository,
+    lock: LockControls,
     modifier: Modifier = Modifier,
     /** A tab asked for from outside: the tile, or the launcher shortcut. */
     openTab: ZakaTab? = null,
@@ -124,6 +129,7 @@ fun ZakaApp(
     var cardShown by rememberSaveable { mutableStateOf<Long?>(null) }
     var cardEdited by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingCard by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
 
     val cardsViewModel: CardsViewModel = viewModel(factory = CardsViewModel.factory(cards))
     val cardsState by cardsViewModel.state.collectAsStateWithLifecycle()
@@ -234,6 +240,7 @@ fun ZakaApp(
                     modifier = content,
                     onExport = expensesViewModel::export,
                     onFilter = expensesViewModel::filterBy,
+                    onSettings = { settingsOpen = true },
                 )
 
                 ZakaTab.BUDGET -> Budget(
@@ -288,6 +295,15 @@ fun ZakaApp(
                 close()
             },
             onClose = close,
+        )
+    }
+
+    if (settingsOpen) {
+        SettingsHost(
+            backups = backups,
+            lock = lock,
+            snackbars = snackbars,
+            onClose = { settingsOpen = false },
         )
     }
 
