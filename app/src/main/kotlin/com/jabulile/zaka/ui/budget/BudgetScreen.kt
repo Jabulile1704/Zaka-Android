@@ -1,5 +1,8 @@
 package com.jabulile.zaka.ui.budget
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,12 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -133,8 +138,14 @@ fun BudgetScreen(
                         .semantics { heading() },
                 )
             }
-            items(items = state.summary.lines, key = { it.category.raw }) { line ->
-                BudgetCard(line = line, onClick = { onEditBudget(line.category) })
+            itemsIndexed(items = state.summary.lines, key = { _, it -> it.category.raw }) { index, line ->
+                BudgetCard(
+                    line = line,
+                    onClick = { onEditBudget(line.category) },
+                    // Each bar starts a beat after the one above, so they
+                    // fill down the screen rather than all at once.
+                    fillDelayMillis = 250 + 90 * index.coerceAtMost(8),
+                )
             }
         }
     }
@@ -249,7 +260,11 @@ private fun BudgetRing(
     modifier: Modifier = Modifier,
 ) {
     val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
+    // Grows from empty each time the screen opens, and the percentage
+    // counts up with it. The spoken description uses the real figure.
+    val shown = animatedFill(fraction)
     val percent = (fraction * 100).roundToInt()
+    val shownPercent = (shown * 100).roundToInt()
     val description = stringResource(R.string.budget_ring_description, percent)
     Box(
         modifier = modifier
@@ -274,7 +289,7 @@ private fun BudgetRing(
             drawArc(
                 color = color,
                 startAngle = -90f,
-                sweepAngle = 360f * fraction.coerceIn(0f, 1f),
+                sweepAngle = 360f * shown.coerceIn(0f, 1f),
                 useCenter = false,
                 topLeft = topLeft,
                 size = arcSize,
@@ -282,7 +297,7 @@ private fun BudgetRing(
             )
         }
         Text(
-            text = "$percent%",
+            text = "$shownPercent%",
             fontSize = 22.sp,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -292,7 +307,13 @@ private fun BudgetRing(
 
 /** One category's budget, on its own pane, as the design lays it out. */
 @Composable
-private fun BudgetCard(line: BudgetLine, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun BudgetCard(
+    line: BudgetLine,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fillDelayMillis: Int = 0,
+) {
+    val shown = animatedFill(line.fraction.coerceIn(0f, 1f), fillDelayMillis)
     val note = if (line.isOver) {
         stringResource(R.string.budget_over_budget, Money.rounded(abs(line.left)))
     } else {
@@ -362,7 +383,7 @@ private fun BudgetCard(line: BudgetLine, onClick: () -> Unit, modifier: Modifier
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(line.fraction.coerceIn(0f, 1f))
+                        .fillMaxWidth(shown.coerceIn(0f, 1f))
                         .height(10.dp)
                         .background(bar, RoundedCornerShape(5.dp)),
                 )
@@ -398,4 +419,27 @@ private fun NoBudgetsYet(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+/**
+ * A fill that starts at zero and eases up to [target] when it first appears,
+ * then eases to each new value as spending changes. Follows the system's
+ * animation scale, so it is instant when animations are turned off.
+ */
+@Composable
+private fun animatedFill(target: Float, delayMillis: Int = 0): Float {
+    val fill = remember { Animatable(0f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(target) {
+        fill.animateTo(
+            targetValue = target,
+            animationSpec = tween(
+                durationMillis = if (first) 1100 else 600,
+                delayMillis = if (first) delayMillis else 0,
+                easing = FastOutSlowInEasing,
+            ),
+        )
+        first = false
+    }
+    return fill.value
 }
