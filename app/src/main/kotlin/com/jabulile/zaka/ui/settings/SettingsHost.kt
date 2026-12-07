@@ -5,7 +5,13 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.jabulile.zaka.R
@@ -49,9 +57,13 @@ interface LockControls {
 fun SettingsHost(
     backups: BackupRepository,
     lock: LockControls,
-    snackbars: SnackbarHostState,
     onClose: () -> Unit,
+    onRestored: (message: String) -> Unit,
 ) {
+    // The sheet is drawn over the app's own Scaffold, so a message sent to
+    // the Scaffold's snackbar host would sit behind it, unseen. The sheet
+    // gets its own host, drawn above it.
+    val snackbars = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var lockOn by remember { mutableStateOf(lock.enabled) }
@@ -98,23 +110,31 @@ fun SettingsHost(
     }
 
     BackHandler(onBack = onClose)
-    SettingsSheet(
-        lockEnabled = lockOn,
-        busy = busy,
-        onLockChange = { wanted ->
-            if (wanted) {
-                val asked = lock.enable { lockOn = true }
-                if (!asked) scope.launch { snackbars.showSnackbar(noScreenLock) }
-            } else {
-                lock.disable()
-                lockOn = false
-            }
-        },
-        onBackup = { save.launch("zaka-backup-${LocalDate.now()}.json") },
-        // Any type: some file managers label .json as plain text or nothing.
-        onRestore = { open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-        onClose = onClose,
-    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        SettingsSheet(
+            lockEnabled = lockOn,
+            busy = busy,
+            onLockChange = { wanted ->
+                if (wanted) {
+                    val asked = lock.enable { lockOn = true }
+                    if (!asked) scope.launch { snackbars.showSnackbar(noScreenLock) }
+                } else {
+                    lock.disable()
+                    lockOn = false
+                }
+            },
+            onBackup = { save.launch("zaka-backup-${LocalDate.now()}.json") },
+            // Any type: some file managers label .json as plain text or nothing.
+            onRestore = { open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+            onClose = onClose,
+        )
+        SnackbarHost(
+            hostState = snackbars,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars),
+        )
+    }
 
     pending?.let { snapshot ->
         val restoredMessage = stringResource(
@@ -136,8 +156,11 @@ fun SettingsHost(
                             val ok = runCatching { backups.restore(snapshot) }.isSuccess
                             busy = false
                             if (ok) {
+                                // Said by the app, not the sheet: closing
+                                // the sheet ends this coroutine, and the
+                                // person should see the restored data.
+                                onRestored(restoredMessage)
                                 onClose()
-                                snackbars.showSnackbar(restoredMessage)
                             } else {
                                 snackbars.showSnackbar(notZaka)
                             }

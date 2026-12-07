@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,6 +81,7 @@ import com.jabulile.zaka.ui.insights.InsightsScreen
 import com.jabulile.zaka.ui.insights.InsightsViewModel
 import com.jabulile.zaka.ui.settings.LockControls
 import com.jabulile.zaka.ui.settings.SettingsHost
+import kotlinx.coroutines.launch
 
 /**
  * The four tabs, and the month-to-date total that sits above them wherever you
@@ -177,6 +179,7 @@ fun ZakaApp(
     // Deleting an expense is the one destructive thing the app does, so it
     // is offered back rather than confirmed in advance.
     val snackbars = remember { SnackbarHostState() }
+    val appScope = rememberCoroutineScope()
     val deletedNotice = stringResource(R.string.expense_deleted)
     val undoLabel = stringResource(R.string.undo)
 
@@ -308,8 +311,8 @@ fun ZakaApp(
         SettingsHost(
             backups = backups,
             lock = lock,
-            snackbars = snackbars,
             onClose = { settingsOpen = false },
+            onRestored = { message -> appScope.launch { snackbars.showSnackbar(message) } },
         )
     }
 
