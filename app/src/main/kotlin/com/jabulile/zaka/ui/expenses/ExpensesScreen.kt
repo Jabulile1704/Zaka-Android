@@ -56,6 +56,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.jabulile.zaka.ui.components.MoneyFigure
+import com.jabulile.zaka.ui.components.animatedAmount
+import com.jabulile.zaka.ui.components.animatedFill
 import com.jabulile.zaka.ui.components.ScreenHeader
 import com.jabulile.zaka.ui.components.GlassIconButton
 import com.jabulile.zaka.ui.components.ZakaType
@@ -170,8 +172,10 @@ private fun MonthHeader(state: ExpensesUiState, modifier: Modifier = Modifier) {
                 style = ZakaType.overline,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Counts up from R0 when the screen opens; screen readers get
+            // the real total from the bar's description below.
             MoneyFigure(
-                amount = state.monthTotal,
+                amount = animatedAmount(state.monthTotal),
                 style = ZakaType.figure(size = 40),
                 centsStyle = SpanStyle(
                     fontSize = 22.sp,
@@ -252,7 +256,7 @@ private fun IncomeBar(state: ExpensesUiState, modifier: Modifier = Modifier) {
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(share)
+                    .fillMaxWidth(animatedFill(share))
                     .height(8.dp)
                     .background(colour, RoundedCornerShape(4.dp)),
             )

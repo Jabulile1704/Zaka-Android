@@ -1,8 +1,5 @@
 package com.jabulile.zaka.ui.budget
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,9 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -57,6 +52,7 @@ import com.jabulile.zaka.ui.components.CategoryDot
 import com.jabulile.zaka.ui.components.GlassIconButton
 import com.jabulile.zaka.ui.components.LineIcons
 import com.jabulile.zaka.ui.components.MoneyText
+import com.jabulile.zaka.ui.components.animatedFill
 import com.jabulile.zaka.ui.components.ScreenHeader
 import com.jabulile.zaka.ui.components.ZakaType
 import com.jabulile.zaka.ui.theme.GlassSurface
@@ -421,25 +417,3 @@ private fun NoBudgetsYet(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * A fill that starts at zero and eases up to [target] when it first appears,
- * then eases to each new value as spending changes. Follows the system's
- * animation scale, so it is instant when animations are turned off.
- */
-@Composable
-private fun animatedFill(target: Float, delayMillis: Int = 0): Float {
-    val fill = remember { Animatable(0f) }
-    var first by remember { mutableStateOf(true) }
-    LaunchedEffect(target) {
-        fill.animateTo(
-            targetValue = target,
-            animationSpec = tween(
-                durationMillis = if (first) 1100 else 600,
-                delayMillis = if (first) delayMillis else 0,
-                easing = FastOutSlowInEasing,
-            ),
-        )
-        first = false
-    }
-    return fill.value
-}
