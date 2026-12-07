@@ -39,6 +39,11 @@
     <string name="card_last_four">Ends %1$s</string>
     <string name="card_show_action">Show this card at a till</string>
     <string name="card_edit_action">Edit this card</string>
+    <string name="card_edit_short">Edit</string>
+    <string name="card_delete_short">Delete</string>
+    <string name="card_delete_confirm_title">Delete %1$s?</string>
+    <string name="card_delete_confirm_body">This card will be removed from your phone. This can\'t be undone.</string>
+    <string name="card_delete_confirm">Delete</string>
     <string name="card_delete_action">Delete this card</string>
     <string name="card_code_description">%1$s for %2$s. Hold the screen up to the scanner.</string>
     <string name="card_cannot_draw">This number cannot be drawn as a code. Read it to the cashier instead.</string>

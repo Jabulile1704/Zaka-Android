@@ -159,6 +159,12 @@ fun ZakaApp(
         CardCodeScreen(
             card = shownCard,
             onClose = { cardShown = null },
+            // The code screen stays underneath, so saving comes back to it.
+            onEdit = { cardEdited = shownCard.id },
+            onDelete = {
+                cardShown = null
+                cardsViewModel.delete(shownCard.id)
+            },
             modifier = modifier.fillMaxSize(),
         )
         return
