@@ -37,7 +37,7 @@ Screenshots are from a seeded emulator, not real spending.
 
 ## Where this is
 
-**Version 1.3.1.** All four sprints are done: Expenses, Insights, Budgets and
+**Version 1.3.2.** All four sprints are done: Expenses, Insights, Budgets and
 Cards, the camera scanner, CSV export, the splash and first-run tutorial, and
 the Google Play release work. 1.2.0 brought the glass redesign; 1.3.0 adds a
 backup you can save and restore (a JSON file, through the system file picker,
@@ -45,6 +45,7 @@ so still no network and no storage permission) and an optional app lock that
 uses the phone's own fingerprint, face or screen lock, plus visible edit and
 delete on cards and more card colours. 1.3.1 animates the Budgets ring and
 bars and the month's spending on Expenses, so they fill in as they load.
+1.3.2 makes the Settings messages (backup saved, restore refused) visible.
 
 | Sprint | What it delivers |
 | --- | --- |
@@ -54,6 +55,7 @@ bars and the month's spending on Expenses, so they fill in as they load.
 | 4 — Release | Google Play |
 | 1.3.0 | Backup and restore, app lock, card edit and delete, more card colours |
 | 1.3.1 | Loading animations on Budgets and Expenses |
+| 1.3.2 | Settings messages shown above the sheet |
 
 Work is tracked as [issues](https://github.com/Jabulile1704/Zaka-Android/issues)
 on the [board](https://github.com/users/Jabulile1704/projects/12).
