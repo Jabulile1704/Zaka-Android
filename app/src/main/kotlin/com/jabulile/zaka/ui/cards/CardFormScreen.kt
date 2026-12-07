@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +27,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,6 +70,17 @@ fun CardFormScreen(
     onScan: (() -> Unit)? = null,
 ) {
     val nameFocus = remember { FocusRequester() }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    if (confirmingDelete) {
+        ConfirmCardDelete(
+            name = state.name,
+            onConfirm = {
+                confirmingDelete = false
+                onDelete()
+            },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
     LaunchedEffect(state.loaded) {
         if (state.loaded && !state.editing) nameFocus.requestFocus()
     }
@@ -171,7 +188,7 @@ fun CardFormScreen(
         }
 
         if (state.editing) {
-            TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = { confirmingDelete = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.card_delete_action),
                     color = MaterialTheme.colorScheme.error,
@@ -181,26 +198,35 @@ fun CardFormScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TintPicker(
     chosen: String,
     onTint: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    // Wraps onto more lines, since the palette no longer fits on one.
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CardTint.palette.forEach { hex ->
             val selected = hex == chosen
             val label = stringResource(R.string.card_colour_swatch, hex)
             Box(
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(34.dp)
                     .background(hex.hexColor(), CircleShape)
+                    // A hairline on every swatch, so white and black stay
+                    // visible against light and dark backgrounds.
                     .border(
-                        width = if (selected) 3.dp else 0.dp,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        width = if (selected) 3.dp else 1.dp,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
                         shape = CircleShape,
                     )
                     .clickable { onTint(hex) }

@@ -12,7 +12,12 @@ object CardNumber {
 /** The palette a card tile is tinted from. */
 object CardTint {
     val palette: List<String> = listOf(
+        // The first eight are the originals; saved cards keep whatever hex
+        // they were given, so only adding to the end is safe.
         "0F8E6F", "1E64B4", "B3246B", "C2410C",
         "6D28D9", "0E7490", "B45309", "334155",
+        "111111", "F5F5F4", "FACC15", "DC2626",
+        "16A34A", "EC4899", "1E3A8A", "78350F",
+        "6B7280", "D4A017",
     )
 }

@@ -3,6 +3,7 @@ package com.jabulile.zaka.ui.cards
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Surface
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,9 +55,22 @@ import com.jabulile.zaka.ui.theme.hexColor
 fun CardCodeScreen(
     card: LoyaltyCard,
     onClose: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     KeepScreenBrightFor()
+    var confirmingDelete by rememberSaveable(card.id) { mutableStateOf(false) }
+    if (confirmingDelete) {
+        ConfirmCardDelete(
+            name = card.name,
+            onConfirm = {
+                confirmingDelete = false
+                onDelete()
+            },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
 
     val offered = remember(card.number, card.symbology) {
         CardDisplayMode.available(card.number, card.symbology)
@@ -67,6 +83,11 @@ fun CardCodeScreen(
     val code = remember(card.number, symbology) { CodeGenerator.of(card.number, symbology) }
 
     val tint = card.tintHex.hexColor()
+    // Light cards (white, yellow) get dark type and a gentler fade, so the
+    // type stays readable from the top of the screen to the bottom.
+    val light = tint.luminance() > 0.45f
+    val ink = if (light) Color(0xFF1D1B16) else Color.White
+    val fade = if (light) 0.78f else 0.4f
     // The card's own colour, full bleed. This screen is held up to a stranger
     // at a till, and the brand filling the whole screen is what makes it
     // recognisable across a counter.
@@ -74,9 +95,9 @@ fun CardCodeScreen(
         listOf(
             tint,
             Color(
-                red = tint.red * 0.4f,
-                green = tint.green * 0.4f,
-                blue = tint.blue * 0.4f,
+                red = tint.red * fade,
+                green = tint.green * fade,
+                blue = tint.blue * fade,
                 alpha = 1f,
             ),
         ),
@@ -97,7 +118,7 @@ fun CardCodeScreen(
         Text(
             text = card.name,
             style = MaterialTheme.typography.headlineSmall,
-            color = Color.White,
+            color = ink,
             modifier = Modifier.semantics { heading() },
         )
 
@@ -105,7 +126,7 @@ fun CardCodeScreen(
             Text(
                 text = stringResource(R.string.card_cannot_draw),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
+                color = ink,
                 textAlign = TextAlign.Center,
             )
         } else {
@@ -147,7 +168,7 @@ fun CardCodeScreen(
         Text(
             text = stringResource(R.string.card_brightness_boosted),
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.8f),
+            color = ink.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
         )
 
@@ -167,11 +188,44 @@ fun CardCodeScreen(
             }
         }
 
-        TextButton(onClick = onClose) {
-            Text(
-                text = stringResource(R.string.card_done),
-                color = Color.White,
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onEdit) {
+                Text(text = stringResource(R.string.card_edit_short), color = ink)
+            }
+            TextButton(onClick = { confirmingDelete = true }) {
+                Text(text = stringResource(R.string.card_delete_short), color = ink)
+            }
+            TextButton(onClick = onClose) {
+                Text(
+                    text = stringResource(R.string.card_done),
+                    color = ink,
+                )
+            }
         }
     }
+}
+
+/** Deleting a card cannot be undone, so it is asked about first. */
+@Composable
+internal fun ConfirmCardDelete(
+    name: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.card_delete_confirm_title, name)) },
+        text = { Text(stringResource(R.string.card_delete_confirm_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringResource(R.string.card_delete_confirm),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
