@@ -1,7 +1,6 @@
 package com.jabulile.zaka.ui.form
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,14 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -279,81 +275,6 @@ private class CentsQuieter(private val colour: Color) : VisualTransformation {
     }
 }
 
-/**
- * Every category as a pill, wrapping. The chosen one is outlined and washed
- * in its own colour; the rest are quiet glass with a dot of theirs.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun CategoryPills(
-    selected: ExpenseCategory?,
-    onChoose: (ExpenseCategory) -> Unit,
-    modifier: Modifier = Modifier,
-    categories: List<ExpenseCategory> = ExpenseCategory.entries,
-) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        categories.forEach { category ->
-            CategoryPill(
-                category = category,
-                chosen = category == selected,
-                onClick = { onChoose(category) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategoryPill(
-    category: ExpenseCategory,
-    chosen: Boolean,
-    onClick: () -> Unit,
-) {
-    val hue = category.color
-    val line = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
-    Row(
-        modifier = Modifier
-            .height(44.dp)
-            .clip(CircleShape)
-            // An unchosen pill was half-white in both themes, which put light
-            // dark-mode text on an almost white pill. It now tints from the
-            // theme, so its label reads in either.
-            .background(
-                if (chosen) {
-                    hue.copy(alpha = 0.18f)
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-                },
-            )
-            .border(
-                border = if (chosen) BorderStroke(1.5.dp, hue) else BorderStroke(1.dp, line),
-                shape = CircleShape,
-            )
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { this.selected = chosen }
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(hue, CircleShape),
-        )
-        Text(
-            text = category.label,
-            fontSize = 14.sp,
-            fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold,
-            // The chosen pill's text in a deeper shade of its own colour, as
-            // the design has it, rather than in the theme's ink.
-            color = if (chosen) hue.deeper() else MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
 private fun Color.deeper(): Color = Color(red * 0.75f, green * 0.75f, blue * 0.75f, 1f)
 
 /**
@@ -493,12 +414,17 @@ internal fun friendlyDate(date: LocalDate): String {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GroupedCategoryChips(
-    selected: ExpenseCategory,
+internal fun GroupedCategoryChips(
+    selected: ExpenseCategory?,
     onChoose: (ExpenseCategory) -> Unit,
+    categories: Collection<ExpenseCategory> = ExpenseCategory.entries,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         CategoryGroup.entries.forEach { group ->
+            // Budgets offer only the categories without one yet; a group
+            // with nothing left in it is not shown at all.
+            val shown = group.categories.filter { it in categories }
+            if (shown.isEmpty()) return@forEach
             val title = stringResource(group.title)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -514,7 +440,7 @@ private fun GroupedCategoryChips(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    group.categories.forEach { category ->
+                    shown.forEach { category ->
                         CategoryChip(
                             category = category,
                             chosen = category == selected,
