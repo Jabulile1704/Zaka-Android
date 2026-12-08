@@ -56,4 +56,11 @@ class MoneyTest {
             assertEquals(shown, amount, Money.parse(shown)!!, 0.5)
         }
     }
+
+    @Test
+    fun `amounts above the limit are not accepted`() {
+        assertEquals(Money.MAX, Money.parse("99999999.99")!!, 0.0)
+        assertEquals(null, Money.parse("100000000"))
+        assertEquals(null, Money.parse("999999999999999999999999999999"))
+    }
 }

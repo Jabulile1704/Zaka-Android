@@ -16,6 +16,12 @@ import java.util.Locale
 object Money {
     const val SYMBOL: String = "R"
 
+    /**
+     * The largest amount Zaka takes: R99,999,999.99. Far beyond any personal
+     * expense or income, and small enough that every screen can draw it.
+     */
+    const val MAX: Double = 99_999_999.99
+
     fun string(value: Double): String = SYMBOL + exact.get().format(value)
 
     fun rounded(value: Double): String = SYMBOL + whole.get().format(value)
@@ -44,7 +50,7 @@ object Money {
         val digits = whole.filter { it.isAsciiDigit() }
         if (digits.isEmpty() && fraction.isEmpty()) return null
 
-        return "${digits.ifEmpty { "0" }}.${fraction.ifEmpty { "0" }}".toDoubleOrNull()
+        return "${digits.ifEmpty { "0" }}.${fraction.ifEmpty { "0" }}".toDoubleOrNull()?.takeIf { it <= MAX }
     }
 
     /**
