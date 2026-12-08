@@ -12,6 +12,8 @@ data class Scanned(
     val number: String,
     /** Null when the code is a kind Zaka does not store. */
     val symbology: BarcodeSymbology?,
+    /** What the scanner saw, such as "Code 39", even when Zaka redraws it as another kind. */
+    val formatName: String? = null,
 )
 
 /**
@@ -30,10 +32,16 @@ object BarcodeReader {
         BarcodeFormat.EAN_13,
         BarcodeFormat.CODE_128,
         BarcodeFormat.QR_CODE,
-        // Read, but not stored as such: an EAN-8 or a UPC-A still gives a
-        // number worth putting in the field.
+        // Read, but not stored as such: these still give a number worth
+        // putting in the field, and Code 128 can then draw it at the till.
+        // Store cards in the wild use all of them; Code 39 and ITF especially.
         BarcodeFormat.EAN_8,
         BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_39,
+        BarcodeFormat.CODE_93,
+        BarcodeFormat.ITF,
+        BarcodeFormat.CODABAR,
     )
 
     /**
@@ -76,7 +84,11 @@ object BarcodeReader {
         return try {
             val result = reader.decode(BinaryBitmap(HybridBinarizer(source)))
             val text = result.text?.takeIf { it.isNotBlank() } ?: return null
-            Scanned(number = text, symbology = symbologyOf(result.barcodeFormat))
+            Scanned(
+                number = text,
+                symbology = symbologyOf(result.barcodeFormat),
+                formatName = formatName(result.barcodeFormat),
+            )
         } catch (notFound: Exception) {
             // ZXing signals "no code in this frame" by throwing, and that is
             // the ordinary case here rather than an error worth reporting.
@@ -123,6 +135,21 @@ object BarcodeReader {
             }
         }
         return turned
+    }
+
+    /** A friendly name for what was read, for the confirm step. */
+    fun formatName(format: BarcodeFormat?): String? = when (format) {
+        BarcodeFormat.EAN_13 -> "EAN-13"
+        BarcodeFormat.EAN_8 -> "EAN-8"
+        BarcodeFormat.UPC_A -> "UPC-A"
+        BarcodeFormat.UPC_E -> "UPC-E"
+        BarcodeFormat.CODE_128 -> "Code 128"
+        BarcodeFormat.CODE_39 -> "Code 39"
+        BarcodeFormat.CODE_93 -> "Code 93"
+        BarcodeFormat.ITF -> "ITF"
+        BarcodeFormat.CODABAR -> "Codabar"
+        BarcodeFormat.QR_CODE -> "QR"
+        else -> null
     }
 
     private fun symbologyOf(format: BarcodeFormat?): BarcodeSymbology? = when (format) {

@@ -574,7 +574,7 @@ private fun EditCard(
     BackHandler { if (scanning) scanning = false else onClose() }
 
     if (scanning) {
-        Scaffold(modifier = modifier.fillMaxSize()) { insets ->
+        Scaffold(modifier = modifier.fillMaxSize(), containerColor = Color.Black) { insets ->
             CardScannerScreen(
                 onScanned = {
                     form.scanned(it)

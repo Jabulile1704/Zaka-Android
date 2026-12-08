@@ -10,6 +10,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FlashlightOff
+import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -52,6 +54,8 @@ object ZakaIcons {
     val Export: ImageVector = Icons.Filled.FileDownload
     val Scan: ImageVector = Icons.Filled.PhotoCamera
     val Close: ImageVector = Icons.Filled.Close
+    val TorchOn: ImageVector = Icons.Filled.FlashlightOn
+    val TorchOff: ImageVector = Icons.Filled.FlashlightOff
     val Save: ImageVector = Icons.Filled.Check
     val Previous: ImageVector = Icons.Filled.ChevronLeft
     val Next: ImageVector = Icons.Filled.ChevronRight
