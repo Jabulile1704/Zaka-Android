@@ -1,6 +1,28 @@
 package com.jabulile.zaka.ui.cards
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.jabulile.zaka.ui.components.ZakaIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +35,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,6 +122,11 @@ fun CardCodeScreen(
         ),
     )
 
+    // Glass that reads on any card colour: a white wash on dark cards, a
+    // faint dark wash on light ones, each with a hairline of the same.
+    val glass = if (light) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.22f)
+    val glassLine = if (light) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.4f)
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -111,16 +135,55 @@ fun CardCodeScreen(
             // and navigation bars.
             .background(wash)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
-        Text(
-            text = card.name,
-            style = MaterialTheme.typography.headlineSmall,
-            color = ink,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlassCircle(
+                icon = ZakaIcons.Previous,
+                label = stringResource(R.string.card_done),
+                glass = glass,
+                line = glassLine,
+                ink = ink,
+                onClick = onClose,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassCircle(
+                    icon = Icons.Outlined.Edit,
+                    label = stringResource(R.string.card_edit_short),
+                    glass = glass,
+                    line = glassLine,
+                    ink = ink,
+                    onClick = onEdit,
+                )
+                GlassCircle(
+                    icon = Icons.Outlined.Delete,
+                    label = stringResource(R.string.card_delete_short),
+                    glass = glass,
+                    line = glassLine,
+                    ink = ink,
+                    onClick = { confirmingDelete = true },
+                )
+            }
+        }
+
+        Column {
+            Text(
+                text = card.name,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = ink,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.card_hold_up),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ink.copy(alpha = 0.85f),
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
 
         if (code == null) {
             Text(
@@ -128,19 +191,22 @@ fun CardCodeScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = ink,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         } else {
             // White, and opaque, whatever the theme: a scanner reads contrast,
             // and a dark-mode barcode on a coloured ground does not scan.
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(24.dp, RoundedCornerShape(28.dp)),
+                shape = RoundedCornerShape(28.dp),
                 color = Color.White,
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     CodeImage(
                         code = code,
@@ -155,50 +221,121 @@ fun CardCodeScreen(
                     // the cashier types it in.
                     Text(
                         text = card.number,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.Black,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 3.sp,
+                        color = Color(0xFF1D1B16),
                         textAlign = TextAlign.Center,
                     )
                 }
             }
         }
 
-        // Said out loud, because the screen going bright by itself is
-        // otherwise alarming.
-        Text(
-            text = stringResource(R.string.card_brightness_boosted),
-            style = MaterialTheme.typography.labelMedium,
-            color = ink.copy(alpha = 0.8f),
-            textAlign = TextAlign.Center,
-        )
-
         if (offered.size > 1) {
-            SingleChoiceSegmentedButtonRow {
-                offered.forEachIndexed { index, candidate ->
-                    SegmentedButton(
-                        selected = mode == candidate,
-                        onClick = { mode = candidate },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = offered.size,
-                        ),
-                        label = { Text(candidate.label) },
-                    )
-                }
-            }
+            GlassToggle(
+                options = offered,
+                selected = mode,
+                onSelect = { mode = it },
+                glass = glass,
+                line = glassLine,
+                ink = ink,
+                chosenInk = if (light) Color(0xFF1D1B16) else tint.deeper(),
+            )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onEdit) {
-                Text(text = stringResource(R.string.card_edit_short), color = ink)
-            }
-            TextButton(onClick = { confirmingDelete = true }) {
-                Text(text = stringResource(R.string.card_delete_short), color = ink)
-            }
-            TextButton(onClick = onClose) {
+        Spacer(modifier = Modifier.weight(1f))
+
+        // Said out loud, because the screen going bright by itself is
+        // otherwise alarming.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.LightMode,
+                contentDescription = null,
+                tint = ink.copy(alpha = 0.85f),
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.card_brightness_boosted),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ink.copy(alpha = 0.85f),
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+private fun Color.deeper(): Color = Color(red * 0.55f, green * 0.55f, blue * 0.55f, 1f)
+
+/** A round glass button with an icon, 48dp, as the design draws Back and Edit. */
+@Composable
+private fun GlassCircle(
+    icon: ImageVector,
+    label: String,
+    glass: Color,
+    line: Color,
+    ink: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(glass)
+            .border(1.dp, line, CircleShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+    }
+}
+
+/**
+ * Barcode or QR code, as one glass bar with a white pill sliding under the
+ * chosen side.
+ */
+@Composable
+private fun GlassToggle(
+    options: List<CardDisplayMode>,
+    selected: CardDisplayMode,
+    onSelect: (CardDisplayMode) -> Unit,
+    glass: Color,
+    line: Color,
+    ink: Color,
+    chosenInk: Color,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(glass)
+            .border(1.dp, line, shape)
+            .padding(6.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        options.forEach { option ->
+            val on = option == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (on) Color.White else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton) { onSelect(option) },
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    text = stringResource(R.string.card_done),
-                    color = ink,
+                    text = option.label,
+                    fontSize = 15.sp,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (on) chosenInk else ink,
                 )
             }
         }
