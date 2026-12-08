@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android's own backup, for Android 12 and newer: the Google account backup,
+  and moving to a new phone. The same two things as backup_rules.xml, for the
+  same reasons: the database, and the settings file with the income in it.
+-->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="database" path="." />
+        <include domain="sharedpref" path="zaka.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />
+        <include domain="sharedpref" path="zaka.xml" />
     </device-transfer>
 </data-extraction-rules>
