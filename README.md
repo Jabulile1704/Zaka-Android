@@ -37,7 +37,7 @@ Screenshots are from a seeded emulator, not real spending.
 
 ## Where this is
 
-**Version 1.3.4.** All four sprints are done: Expenses, Insights, Budgets and
+**Version 1.3.5.** All four sprints are done: Expenses, Insights, Budgets and
 Cards, the camera scanner, CSV export, the splash and first-run tutorial, and
 the Google Play release work. 1.2.0 brought the glass redesign; 1.3.0 adds a
 backup you can save and restore (a JSON file, through the system file picker,
@@ -50,6 +50,8 @@ bars and the month's spending on Expenses, so they fill in as they load.
 than once, and hardens restore and amount input after a QA pass.
 1.3.4 makes the card scanner read more cards, and asks you to confirm the
 number before it fills it in.
+1.3.5 adds a tablet layout with a side rail, a bolder tab bar, and keeps the
+income and settings when moving to a new phone.
 
 | Sprint | What it delivers |
 | --- | --- |
@@ -62,6 +64,7 @@ number before it fills it in.
 | 1.3.2 | Settings messages shown above the sheet |
 | 1.3.3 | Add expense and till card redesign, card re-edit fix, QA hardening |
 | 1.3.4 | Friendlier, more reliable card scanner with a confirm step |
+| 1.3.5 | Tablet layout, bolder tab bar, settings kept on a new phone |
 
 Work is tracked as [issues](https://github.com/Jabulile1704/Zaka-Android/issues)
 on the [board](https://github.com/users/Jabulile1704/projects/12).
