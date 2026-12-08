@@ -220,6 +220,32 @@ class CardFormViewModelTest {
         assertFalse(form.state.value.symbologyChosenByHand)
     }
 
+    @Test
+    fun `a card can be edited again after it was saved`() = runTest {
+        val id = cards.save(
+            LoyaltyCard(name = "Clicks", number = ean, symbology = BarcodeSymbology.EAN13, addedAt = Instant.parse("2026-11-01T06:00:00Z")),
+        )
+        val form = editing(id)
+        form.state.filter { it.loaded }.first()
+        form.nameChanged("Clicks ClubCard")
+        form.saveAndSettle()
+
+        // What the sheet does when it closes; the same view model is reused
+        // the next time this card is edited.
+        form.reset()
+        val again = form.state.filter { it.loaded }.first()
+
+        assertTrue("still an edit, not a new card", again.editing)
+        assertFalse(again.finished)
+        assertEquals("Clicks ClubCard", again.name)
+        assertEquals(ean, again.number)
+
+        form.nameChanged("Clicks ClubCard Gold")
+        form.saveAndSettle()
+        assertEquals("Clicks ClubCard Gold", cards.find(id)!!.name)
+        assertEquals("edited in place, not added", 1, cards.observeAll().first().size)
+    }
+
     /** Same reason as the expense form: the write outlives the call. */
     private suspend fun CardFormViewModel.saveAndSettle() {
         save()

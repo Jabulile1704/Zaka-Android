@@ -137,9 +137,23 @@ class CardFormViewModel(
         }
     }
 
+    /**
+     * Ready for the next time the sheet opens.
+     *
+     * This view model is kept for the rest of the session under the card's
+     * key, so the same one comes back the next time that card is edited.
+     * Resetting an edit form to a blank one used to make a second edit look
+     * like adding a new card. An edit form now reloads the card as it is
+     * saved; only the add form goes back to blank.
+     */
     fun reset() {
-        addedAt = clock.instant()
-        _state.value = CardFormUiState(loaded = true)
+        if (cardId != null) {
+            _state.value = CardFormUiState(editing = true, loaded = false)
+            load(cardId)
+        } else {
+            addedAt = clock.instant()
+            _state.value = CardFormUiState(loaded = true)
+        }
     }
 
     companion object {
