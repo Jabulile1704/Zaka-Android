@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -305,6 +306,9 @@ fun ZakaFormSheet(
         ) {
             GlassSurface(
                 modifier = Modifier
+                    // A sheet as wide as a tablet stretches every form row;
+                    // past this it stays a sheet-sized panel, centred.
+                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .imePadding()
                     .heightIn(max = tallest)
