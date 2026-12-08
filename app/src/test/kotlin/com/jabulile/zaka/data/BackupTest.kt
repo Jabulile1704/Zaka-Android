@@ -26,7 +26,7 @@ class BackupTest {
             ExpenseEntity(id = 7, amount = 129.99, categoryRaw = "groceries", dateEpochMillis = 1_764_000_000_000, note = "Milk, \"bread\" & eggs\nweekly"),
         ),
         cards = listOf(
-            LoyaltyCardEntity(id = 3, name = "Clicks", number = "6009876543210", symbologyRaw = "ean13", tintHex = "#1E5AA8", addedAtEpochMillis = 1_763_000_000_000),
+            LoyaltyCardEntity(id = 3, name = "Clicks", number = "6009876543210", symbologyRaw = "ean13", tintHex = "1E5AA8", addedAtEpochMillis = 1_763_000_000_000),
         ),
         budgets = listOf(BudgetEntity(category = "groceries", amount = 2_500.5)),
         monthlyIncome = 18_250.75,
@@ -110,5 +110,33 @@ class BackupTest {
 
         assertEquals(sample.expenses, backups.snapshot().expenses)
         assertEquals(sample.cards, backups.snapshot().cards)
+    }
+
+    @Test
+    fun `a hand edited or broken card tint is cleaned rather than kept`() {
+        val text = ZakaBackup.encode(sample, 1L)
+        val hashed = text.replace("\"1E5AA8\"", "\"#1e5aa8\"")
+        assertEquals("1E5AA8", ZakaBackup.decode(hashed).cards.single().tintHex)
+        val broken = text.replace("\"1E5AA8\"", "\"not a colour\"")
+        assertEquals(com.jabulile.zaka.core.CardTint.palette[0], ZakaBackup.decode(broken).cards.single().tintHex)
+    }
+
+    @Test
+    fun `values the app could never hold refuse the whole file`() {
+        val text = ZakaBackup.encode(sample, 1L)
+        listOf(
+            text.replace("129.99", "1e300"),
+            text.replace("129.99", "100000000"),
+            text.replace("1764000000000", "-5"),
+            text.replace("1764000000000", "253402300799000"),
+            text.replace("\"Clicks\"", "\"   \""),
+            text.replace("\"6009876543210\"", "\"\""),
+        ).forEach { assertThrows(BackupFormatException::class.java) { ZakaBackup.decode(it) } }
+    }
+
+    @Test
+    fun `an absurd income is dropped rather than shown`() {
+        val text = ZakaBackup.encode(sample, 1L).replace("18250.75", "1e308")
+        assertEquals(0.0, ZakaBackup.decode(text).monthlyIncome, 0.0)
     }
 }

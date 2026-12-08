@@ -228,7 +228,9 @@ internal fun AmountEntry(
             Text(text = "${Money.SYMBOL} ", style = figure, color = ink)
             BasicTextField(
                 value = text,
-                onValueChange = onChange,
+                // Past Money.MAX the keypress is simply not taken, rather than letting
+                // a number grow that Save would then quietly refuse.
+                onValueChange = { if (it.none(Char::isDigit) || Money.parse(it) != null) onChange(it) },
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focus)

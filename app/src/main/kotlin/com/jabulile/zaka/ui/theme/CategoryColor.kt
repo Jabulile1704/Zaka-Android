@@ -12,5 +12,19 @@ import com.jabulile.zaka.core.ExpenseCategory
 val ExpenseCategory.color: Color
     get() = colorHex.hexColor()
 
-/** Six hexadecimal digits, as Compose sees them. Opaque by definition. */
-fun String.hexColor(): Color = Color(toLong(radix = 16) or 0xFF000000L)
+/**
+ * Six hexadecimal digits, as Compose sees them. Opaque by definition.
+ *
+ * Never throws: a card's tint can arrive from a backup file someone edited,
+ * and a colour is not worth a crash. A leading '#' is accepted; anything else
+ * unreadable falls back to a neutral slate.
+ */
+fun String.hexColor(): Color {
+    val digits = trim().removePrefix("#")
+    val value = if (digits.length == 6 && digits.all { it.isHexDigit() }) digits.toLong(radix = 16) else null
+    return Color((value ?: FALLBACK_TINT) or 0xFF000000L)
+}
+
+private fun Char.isHexDigit() = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+
+private const val FALLBACK_TINT = 0x334155L

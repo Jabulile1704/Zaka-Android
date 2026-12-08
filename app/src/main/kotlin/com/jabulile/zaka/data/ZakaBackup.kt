@@ -1,5 +1,7 @@
 package com.jabulile.zaka.data
 
+import com.jabulile.zaka.core.CardTint
+import com.jabulile.zaka.core.Money
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -94,18 +96,18 @@ object ZakaBackup {
                         id = it.getLong("id"),
                         amount = it.getDouble("amount").requireAmount(),
                         categoryRaw = it.getString("category"),
-                        dateEpochMillis = it.getLong("date"),
+                        dateEpochMillis = it.getLong("date").requireDate(),
                         note = it.optString("note", ""),
                     )
                 },
                 cards = root.getJSONArray("cards").objects().map {
                     LoyaltyCardEntity(
                         id = it.getLong("id"),
-                        name = it.getString("name"),
-                        number = it.getString("number"),
+                        name = it.getString("name").requireText(),
+                        number = it.getString("number").requireText(),
                         symbologyRaw = it.getString("symbology"),
-                        tintHex = it.getString("tint"),
-                        addedAtEpochMillis = it.getLong("addedAt"),
+                        tintHex = it.getString("tint").cleanTint(),
+                        addedAtEpochMillis = it.getLong("addedAt").requireDate(),
                     )
                 },
                 budgets = root.getJSONArray("budgets").objects().map {
@@ -114,7 +116,7 @@ object ZakaBackup {
                         amount = it.getDouble("amount").requireAmount(),
                     )
                 },
-                monthlyIncome = if (income.isFinite() && income >= 0.0) income else 0.0,
+                monthlyIncome = if (income.isFinite() && income in 0.0..Money.MAX) income else 0.0,
             )
         } catch (e: JSONException) {
             throw BackupFormatException("Not a Zaka backup", e)
@@ -123,6 +125,19 @@ object ZakaBackup {
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 
+    /** A tint the app can draw: six hex digits, or the first palette colour. */
+    private fun String.cleanTint(): String {
+        val digits = trim().removePrefix("#").uppercase()
+        return if (digits.length == 6 && digits.all { it in '0'..'9' || it in 'A'..'F' }) digits else CardTint.palette[0]
+    }
+
     private fun Double.requireAmount(): Double =
-        if (isFinite() && this >= 0.0) this else throw BackupFormatException("Bad amount")
+        if (isFinite() && this in 0.0..Money.MAX) this else throw BackupFormatException("Bad amount")
+
+    private fun String.requireText(): String =
+        trim().ifEmpty { throw BackupFormatException("Empty card") }
+
+    /** 1 Jan 1970 to 1 Jan 2100: anything outside is a damaged file. */
+    private fun Long.requireDate(): Long =
+        if (this in 0L..4_102_444_800_000L) this else throw BackupFormatException("Bad date")
 }
