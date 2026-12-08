@@ -9,6 +9,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -212,6 +222,7 @@ fun ZakaApp(
     // The expense sheet is drawn over the tabs rather than instead of them,
     // so the list stays where it was, dimmed, behind the glass — which is
     // what the design shows and what makes the sheet read as a sheet.
+    val wide = LocalConfiguration.current.screenWidthDp >= WIDE_SCREEN_DP
     Box(modifier = modifier.fillMaxSize()) {
     ZakaBackdrop(
         orbs = if (tab == ZakaTab.EXPENSES || tab == ZakaTab.CARDS) DefaultOrbs else WarmOrbs,
@@ -238,9 +249,18 @@ fun ZakaApp(
                     AddFab(onClick = { adding = true })
                 }
             },
-            bottomBar = { GlassNavBar(current = tab, onSelect = { tab = it }) },
+            bottomBar = { if (!wide) GlassNavBar(current = tab, onSelect = { tab = it }) },
         ) { insets ->
-            val content = Modifier.padding(insets)
+            // On a tablet, or a phone on its side, the tabs move to a rail
+            // down the left and each screen keeps a readable width, centred,
+            // rather than stretching a phone layout across the whole glass.
+            Row(modifier = Modifier.padding(insets).fillMaxSize()) {
+                if (wide) GlassNavRail(current = tab, onSelect = { tab = it })
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+            val content = Modifier.widthIn(max = WIDE_CONTENT_MAX).fillMaxSize()
             when (tab) {
                 ZakaTab.EXPENSES -> ExpensesScreen(
                     state = expensesState,
@@ -282,6 +302,8 @@ fun ZakaApp(
                     modifier = content,
                     onExport = cardsViewModel::export,
                 )
+            }
+                }
             }
         }
     }
@@ -377,8 +399,9 @@ private fun GlassNavBar(
 
 /**
  * One destination. The whole quarter of the bar is the touch target; only the
- * pill drawn inside it shows which one is selected, hugging its icon and
- * label the way the design's does rather than filling the slot.
+ * pill drawn inside it shows which one is selected. The chosen pill fills
+ * with the theme's colour, and its icon springs up a little as it is chosen,
+ * so the bar answers a tap rather than just recolouring.
  */
 @Composable
 private fun RowScope.NavTab(
@@ -386,37 +409,50 @@ private fun RowScope.NavTab(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    NavItem(
+        tab = tab,
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.weight(1f).fillMaxHeight(),
+    )
+}
+
+@Composable
+private fun NavItem(
+    tab: ZakaTab,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val label = stringResource(tab.labelRes)
-    val tint =
-        if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant
+    val fill by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        label = "fill",
+    )
+    val tint by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "tint",
+    )
+    val lift by animateFloatAsState(
+        targetValue = if (selected) 1.12f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "lift",
+    )
     Box(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                role = Role.Tab,
-                indication = null,
-                interactionSource = null,
-            ),
+        modifier = modifier.selectable(
+            selected = selected,
+            onClick = onClick,
+            role = Role.Tab,
+            indication = null,
+            interactionSource = null,
+        ),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(26.dp))
-                .then(
-                    if (selected) {
-                        Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(
-                    horizontal = if (selected) 14.dp else 10.dp,
-                    vertical = 8.dp,
-                ),
+                .background(fill)
+                .padding(horizontal = if (selected) 14.dp else 10.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -424,7 +460,10 @@ private fun RowScope.NavTab(
                 imageVector = tab.icon,
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(22.dp).graphicsLayer {
+                    scaleX = lift
+                    scaleY = lift
+                },
             )
             Text(
                 text = label,
@@ -436,6 +475,53 @@ private fun RowScope.NavTab(
         }
     }
 }
+
+/**
+ * The navigation bar's wide-screen form: the same four destinations on a
+ * floating column of glass down the left, as Material does for tablets.
+ */
+@Composable
+private fun GlassNavRail(
+    current: ZakaTab,
+    onSelect: (ZakaTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassSurface(
+        modifier = modifier
+            .fillMaxHeight()
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp)
+            .width(96.dp),
+        shape = RoundedCornerShape(36.dp),
+        level = GlassLevel.Bar,
+        elevation = 10.dp,
+    ) {
+        // Scrolls only when it has to: a phone on its side is short enough
+        // that four tabs can run out of room.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ZakaTab.entries.forEach { candidate ->
+                NavItem(
+                    tab = candidate,
+                    selected = current == candidate,
+                    onClick = { onSelect(candidate) },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                )
+            }
+        }
+    }
+}
+
+/** From this width on, the bottom bar becomes a rail and screens stop stretching. */
+private const val WIDE_SCREEN_DP = 600
+
+/** The widest a screen's content grows on a tablet: a comfortable reading width. */
+private val WIDE_CONTENT_MAX = 720.dp
 
 /**
  * Add, as a floating button over the list.
