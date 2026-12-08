@@ -31,8 +31,7 @@ import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.core.Money
 import java.util.Locale
 import com.jabulile.zaka.ui.form.AmountEntry
-import com.jabulile.zaka.ui.form.CategoryPills
-import com.jabulile.zaka.ui.form.FieldLabel
+import com.jabulile.zaka.ui.form.GroupedCategoryChips
 import com.jabulile.zaka.ui.theme.ZakaFormSheet
 
 /**
@@ -83,14 +82,11 @@ fun BudgetSheet(
         ) {
             AmountEntry(text = text, onChange = { text = it }, focus = focus)
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FieldLabel(stringResource(R.string.form_category))
-                CategoryPills(
-                    selected = chosen,
-                    onChoose = { chosen = it },
-                    categories = choices,
-                )
-            }
+            GroupedCategoryChips(
+                selected = chosen,
+                onChoose = { chosen = it },
+                categories = choices,
+            )
 
             Text(
                 text = stringResource(R.string.budget_amount_help),
