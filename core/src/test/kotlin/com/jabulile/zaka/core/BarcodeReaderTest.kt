@@ -33,6 +33,25 @@ class BarcodeReaderTest {
     }
 
     @Test
+    fun `a Code 39 card is read, and kept as a number Code 128 can redraw`() {
+        val frame = writerFrame(com.google.zxing.oned.Code39Writer().encode("ZAKA12345"))
+        val scanned = BarcodeReader.read(frame.pixels, frame.width, frame.height)
+
+        assertEquals("ZAKA12345", scanned?.number)
+        assertEquals(null, scanned?.symbology)
+        assertEquals("Code 39", scanned?.formatName)
+    }
+
+    @Test
+    fun `an ITF card is read`() {
+        val frame = writerFrame(com.google.zxing.oned.ITFWriter().encode("00123456789012"))
+        val scanned = BarcodeReader.read(frame.pixels, frame.width, frame.height)
+
+        assertEquals("00123456789012", scanned?.number)
+        assertEquals("ITF", scanned?.formatName)
+    }
+
+    @Test
     fun `a QR read back off a frame`() {
         val frame = squareFrame("KAART-Ünïcode-42")
         val scanned = BarcodeReader.read(frame.pixels, frame.width, frame.height)
@@ -138,6 +157,20 @@ class BarcodeReaderTest {
             for (dx in 0 until scale) {
                 val column = (quiet + x) * scale + dx
                 for (y in 0 until height) pixels[y * stride + column] = BLACK
+            }
+        }
+        return Frame(pixels, width, height)
+    }
+
+    /** Draws modules straight from a ZXing writer, for kinds Zaka does not draw itself. */
+    private fun writerFrame(modules: BooleanArray, scale: Int = 3, height: Int = 120, quiet: Int = 12): Frame {
+        val width = (modules.size + quiet * 2) * scale
+        val pixels = ByteArray(width * height) { WHITE }
+        for (x in modules.indices) {
+            if (!modules[x]) continue
+            for (dx in 0 until scale) {
+                val column = (quiet + x) * scale + dx
+                for (y in 0 until height) pixels[y * width + column] = BLACK
             }
         }
         return Frame(pixels, width, height)

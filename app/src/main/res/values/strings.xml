@@ -56,7 +56,18 @@
     <string name="export_chooser">Share your Zaka export</string>
 
     <string name="card_scan">Scan the barcode</string>
-    <string name="scan_hint">Hold the card\'s barcode in the frame.</string>
+    <string name="scan_hint">Fit the barcode inside the frame and hold steady, about a hand\'s width away. Tap to focus.</string>
+    <string name="scan_looking">Looking for a barcode…</string>
+    <string name="scan_found">Found it</string>
+    <string name="scan_confirm_title">Is this your card number?</string>
+    <string name="scan_confirm_body">Check it against the number printed on the card before you use it.</string>
+    <string name="scan_confirm_type">Read as %1$s</string>
+    <string name="scan_use">Use this number</string>
+    <string name="scan_again">Scan again</string>
+    <string name="scan_close">Close scanner</string>
+    <string name="scan_torch_on">Turn on the light</string>
+    <string name="scan_torch_off">Turn off the light</string>
+    <string name="scan_preview_description">The barcode that was read</string>
     <string name="scan_type_instead">Type it instead</string>
     <string name="scan_try_again">Ask again</string>
     <string name="scan_no_camera">This device has no camera. Type the number in instead — everything else works the same.</string>
