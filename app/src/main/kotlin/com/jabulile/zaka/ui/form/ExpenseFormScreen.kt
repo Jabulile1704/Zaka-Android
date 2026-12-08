@@ -24,14 +24,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import com.jabulile.zaka.ui.components.ZakaIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,9 +77,7 @@ import com.jabulile.zaka.core.Money
 import com.jabulile.zaka.ui.components.ZakaType
 import com.jabulile.zaka.ui.theme.TabularFigures
 import com.jabulile.zaka.ui.theme.color
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as DateTextStyle
 
@@ -117,20 +121,14 @@ fun ExpenseFormScreen(
             focus = amountFocus,
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FieldLabel(stringResource(R.string.form_category))
-            CategoryPills(selected = state.category, onChoose = onCategoryChange)
-        }
+        DateAndNote(
+            date = state.date,
+            note = state.note,
+            onPickDate = { picking = true },
+            onNoteChange = onNoteChange,
+        )
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FieldLabel(stringResource(R.string.form_note))
-            NoteField(value = state.note, onChange = onNoteChange)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FieldLabel(stringResource(R.string.form_date))
-            DateField(date = state.date, onPick = { picking = true })
-        }
+        GroupedCategoryChips(selected = state.category, onChoose = onCategoryChange)
 
         Button(
             onClick = onSave,
@@ -168,7 +166,7 @@ fun ExpenseFormScreen(
     }
 
     if (picking) {
-        DateChooser(
+        ExpenseDateSheet(
             date = state.date,
             onPicked = {
                 onDateChange(it)
@@ -358,63 +356,126 @@ private fun CategoryPill(
 
 private fun Color.deeper(): Color = Color(red * 0.75f, green * 0.75f, blue * 0.75f, 1f)
 
-/** The design's input: 52dp, softly rounded, a white wash and a hairline. */
+/**
+ * The date and the note as two rows of one glass panel, as the design draws
+ * them: an icon, a label, and the value on the right. The date row opens the
+ * calendar; the note is typed straight into its row.
+ */
 @Composable
-private fun InputBox(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+private fun DateAndNote(
+    date: LocalDate,
+    note: String,
+    onPickDate: () -> Unit,
+    onNoteChange: (String) -> Unit,
 ) {
-    Box(
-        modifier = modifier
+    val line = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+    val glass = if (isSystemInDarkTheme()) {
+        Color.White.copy(alpha = 0.07f)
+    } else {
+        Color.White.copy(alpha = 0.62f)
+    }
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            // White wash on light glass; a faint light wash on dark glass, so
-            // the light text typed into it stays readable.
-            .background(
-                if (isSystemInDarkTheme()) {
-                    Color.White.copy(alpha = 0.07f)
-                } else {
-                    Color.White.copy(alpha = 0.6f)
+            .clip(shape)
+            .background(glass)
+            .border(1.dp, line, shape),
+    ) {
+        val dateLabel = stringResource(R.string.form_date)
+        val shown = friendlyDate(date)
+        PanelRow(
+            icon = Icons.Outlined.CalendarMonth,
+            label = dateLabel,
+            modifier = Modifier
+                .clickable(onClickLabel = stringResource(R.string.form_date_choose), onClick = onPickDate)
+                .semantics(mergeDescendants = true) { contentDescription = "$dateLabel, $shown" },
+        ) {
+            Text(
+                text = shown,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(line),
+        )
+        val noteLabel = stringResource(R.string.form_note)
+        PanelRow(icon = Icons.Outlined.Edit, label = noteLabel) {
+            BasicTextField(
+                value = note,
+                onValueChange = onNoteChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = noteLabel },
+                textStyle = TextStyle(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.End,
+                ),
+                singleLine = true,
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorationBox = { field ->
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        if (note.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.form_note_placeholder),
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            )
+                        }
+                        field()
+                    }
                 },
             )
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                RoundedCornerShape(16.dp),
-            )
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        content()
+        }
     }
 }
 
-private val InputText = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium)
-
 @Composable
-private fun NoteField(value: String, onChange: (String) -> Unit) {
-    val label = stringResource(R.string.form_note)
-    InputBox {
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = label },
-            textStyle = InputText.copy(color = MaterialTheme.colorScheme.onSurface),
-            singleLine = true,
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+private fun PanelRow(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    value: @Composable () -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
         )
+        Text(
+            text = label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            value()
+        }
     }
 }
 
 /**
  * The date, said the way a person would: "Today, 3 Dec", "Yesterday, 2 Dec",
- * otherwise the weekday. Tapping it opens the platform picker.
+ * otherwise the weekday.
  */
 @Composable
-private fun DateField(date: LocalDate, onPick: () -> Unit) {
+internal fun friendlyDate(date: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
     val today = remember { LocalDate.now() }
     val dayMonth = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
@@ -423,61 +484,125 @@ private fun DateField(date: LocalDate, onPick: () -> Unit) {
         today.minusDays(1) -> stringResource(R.string.form_date_yesterday)
         else -> date.dayOfWeek.getDisplayName(DateTextStyle.SHORT, locale)
     }
-    val shown = "$lead, ${date.format(dayMonth)}"
-    val label = stringResource(R.string.form_date)
-    InputBox(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClickLabel = label, onClick = onPick)
-            .semantics { contentDescription = "$label, $shown" },
-    ) {
-        Text(
-            text = shown,
-            style = InputText,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+    return "$lead, ${date.format(dayMonth)}"
+}
+
+/**
+ * Every category, in the three groups the design sorts them into, so the one
+ * you want is found by kind rather than by reading eighteen pills.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GroupedCategoryChips(
+    selected: ExpenseCategory,
+    onChoose: (ExpenseCategory) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CategoryGroup.entries.forEach { group ->
+            val title = stringResource(group.title)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = title.uppercase(),
+                    style = ZakaType.overline,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    group.categories.forEach { category ->
+                        CategoryChip(
+                            category = category,
+                            chosen = category == selected,
+                            onClick = { onChoose(category) },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
 /**
- * The date picker works in UTC milliseconds, so the local date has to be
- * carried across at UTC midnight and read back the same way. Using the device
- * zone here would shift the selection by a day either side of midnight.
+ * One chip: the category's icon in its colour, then its name. The chosen one
+ * fills with that colour and turns its icon and text white.
  */
 @Composable
-private fun DateChooser(
-    date: LocalDate,
-    onPicked: (LocalDate) -> Unit,
-    onDismiss: () -> Unit,
+private fun CategoryChip(
+    category: ExpenseCategory,
+    chosen: Boolean,
+    onClick: () -> Unit,
 ) {
-    val picker = rememberDatePickerState(
-        initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-    )
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val millis = picker.selectedDateMillis
-                    if (millis != null) {
-                        onPicked(
-                            Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate(),
-                        )
-                    } else {
-                        onDismiss()
-                    }
-                },
-            ) {
-                Text(stringResource(R.string.form_date_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.form_cancel))
-            }
-        },
-    ) {
-        DatePicker(state = picker)
+    val hue = category.color
+    val line = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
+    val idle = if (isSystemInDarkTheme()) {
+        Color.White.copy(alpha = 0.07f)
+    } else {
+        Color.White.copy(alpha = 0.65f)
     }
+    Row(
+        modifier = Modifier
+            .height(44.dp)
+            .clip(CircleShape)
+            .background(if (chosen) hue else idle)
+            .border(1.dp, if (chosen) hue else line, CircleShape)
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+            .padding(start = 10.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = ZakaIcons.of(category),
+            contentDescription = null,
+            tint = if (chosen) Color.White else hue,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = category.label,
+            fontSize = 13.sp,
+            fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold,
+            color = if (chosen) Color.White else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** How the add-expense sheet groups the categories. Every category is in one. */
+internal enum class CategoryGroup(val title: Int, val categories: List<ExpenseCategory>) {
+    ESSENTIALS(
+        R.string.form_group_essentials,
+        listOf(
+            ExpenseCategory.GROCERIES,
+            ExpenseCategory.TRANSPORT,
+            ExpenseCategory.RENT,
+            ExpenseCategory.UTILITIES,
+            ExpenseCategory.AIRTIME,
+            ExpenseCategory.WIFI,
+            ExpenseCategory.EDUCATION,
+        ),
+    ),
+    COVER(
+        R.string.form_group_cover,
+        listOf(
+            ExpenseCategory.HEALTH,
+            ExpenseCategory.ACCOUNTS,
+            ExpenseCategory.SUBSCRIPTIONS,
+            ExpenseCategory.CASH,
+        ),
+    ),
+    LIFESTYLE(
+        R.string.form_group_lifestyle,
+        listOf(
+            ExpenseCategory.TAKEAWAYS,
+            ExpenseCategory.SHOPPING,
+            ExpenseCategory.GYM,
+            ExpenseCategory.PERSONAL_CARE,
+            ExpenseCategory.DATES,
+            ExpenseCategory.TRAVELLING,
+            ExpenseCategory.OTHERS,
+        ),
+    ),
 }
