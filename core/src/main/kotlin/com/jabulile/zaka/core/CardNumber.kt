@@ -21,5 +21,7 @@ object CardTint {
         "6B7280", "D4A017",
         // The add-card design's six: these four join the two already above.
         "1F6FD1", "1A1A1A", "C8922F", "7C3AED",
+        // Light blue and orange; yellow (FACC15) is already above.
+        "38BDF8", "F97316",
     )
 }

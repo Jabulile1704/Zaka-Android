@@ -416,6 +416,7 @@ private fun FieldRow(
  * a brass ring outside, and a tick. A card saved in one of the older colours
  * keeps it, shown as a seventh swatch, so editing never changes it silently.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Swatches(chosen: String, onTint: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = addCardColors
@@ -423,11 +424,14 @@ private fun Swatches(chosen: String, onTint: (String) -> Unit, modifier: Modifie
         addAll(FeaturedTints.map { it.first })
         if (none { it.equals(chosen, ignoreCase = true) }) add(chosen)
     }
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
         // 36 swatches 10 apart: each sits in a 40 box (room for the outer
-        // ring), so the gap between boxes is 6.
+        // ring), so the gap between boxes is 6. Nine no longer fit across a
+        // phone, so they sit in centred rows of five.
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        maxItemsInEachRow = 5,
     ) {
         tints.forEach { hex ->
             val selected = hex.equals(chosen, ignoreCase = true)

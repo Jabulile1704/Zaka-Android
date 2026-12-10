@@ -144,6 +144,10 @@ internal val FeaturedTints: List<Pair<String, String>> = listOf(
     "1A1A1A" to "3A3A3A",
     "C8922F" to "7A5A12",
     "7C3AED" to "4C1D95",
+    // Added after the design, in the same manner: a bright start, a deep end.
+    "38BDF8" to "0369A1", // light blue
+    "FACC15" to "CA8A04", // yellow
+    "F97316" to "C2410C", // orange
 )
 
 /** A new card starts blue, the design's first swatch. */
@@ -341,7 +345,7 @@ internal fun StoreChip(label: String, chosen: Boolean, onClick: () -> Unit) {
 }
 
 /** Shops people in South Africa most often carry a card for; a tap fills the name. */
-internal val PopularStores = listOf("Clicks", "Dis-Chem", "Checkers", "Pick n Pay", "Woolworths", "Shoprite")
+internal val PopularStores = listOf("Clicks", "Dis-Chem", "Checkers", "Pick n Pay", "Woolworths", "Shoprite", "Spar", "Makro")
 
 /** The design's line icons, drawn from its own SVG paths on a 24 grid. */
 internal object AddCardIcons {
