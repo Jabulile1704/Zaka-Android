@@ -189,6 +189,10 @@
     <string name="form_group_essentials">Essentials</string>
     <string name="form_group_cover">Cover &amp; savings</string>
     <string name="form_group_lifestyle">Lifestyle</string>
+    <string name="form_show_all_categories">Show all %1$d ›</string>
+    <string name="form_all_categories">All categories</string>
+    <string name="form_search_categories">Search %1$d categories</string>
+    <string name="form_use_category">Use %1$s</string>
     <string name="date_sheet_title">When was this?</string>
     <string name="date_sheet_last">Last %1$s</string>
     <string name="date_sheet_use">Use %1$s</string>

@@ -412,92 +412,15 @@ internal fun friendlyDate(date: LocalDate): String {
 }
 
 /**
- * Every category, in the three groups the design sorts them into, so the one
- * you want is found by kind rather than by reading eighteen pills.
+ * The category picker: a calm grid of the most used categories, with the
+ * rest one tap away on an "All categories" page.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GroupedCategoryChips(
     selected: ExpenseCategory?,
     onChoose: (ExpenseCategory) -> Unit,
     categories: Collection<ExpenseCategory> = ExpenseCategory.entries,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        CategoryGroup.entries.forEach { group ->
-            // Budgets offer only the categories without one yet; a group
-            // with nothing left in it is not shown at all.
-            val shown = group.categories.filter { it in categories }
-            if (shown.isEmpty()) return@forEach
-            val title = stringResource(group.title)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = title.uppercase(),
-                    style = ZakaType.overline,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { heading() },
-                )
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    shown.forEach { category ->
-                        CategoryChip(
-                            category = category,
-                            chosen = category == selected,
-                            onClick = { onChoose(category) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * One chip: the category's icon in its colour, then its name. The chosen one
- * fills with that colour and turns its icon and text white.
- */
-@Composable
-private fun CategoryChip(
-    category: ExpenseCategory,
-    chosen: Boolean,
-    onClick: () -> Unit,
-) {
-    val hue = category.color
-    val line = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
-    val idle = if (isSystemInDarkTheme()) {
-        Color.White.copy(alpha = 0.07f)
-    } else {
-        Color.White.copy(alpha = 0.65f)
-    }
-    Row(
-        modifier = Modifier
-            .height(44.dp)
-            .clip(CircleShape)
-            .background(if (chosen) hue else idle)
-            .border(1.dp, if (chosen) hue else line, CircleShape)
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
-            .padding(start = 10.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = ZakaIcons.of(category),
-            contentDescription = null,
-            tint = if (chosen) Color.White else hue,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = category.label,
-            fontSize = 13.sp,
-            fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold,
-            color = if (chosen) Color.White else MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
+) = CategoryGrid(selected = selected, onChoose = onChoose, categories = categories)
 
 /** How the add-expense sheet groups the categories. Every category is in one. */
 internal enum class CategoryGroup(val title: Int, val categories: List<ExpenseCategory>) {
