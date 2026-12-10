@@ -128,6 +128,34 @@ class BarcodeReaderTest {
 
     private class Frame(val pixels: ByteArray, val width: Int, val height: Int)
 
+    @Test
+    fun `barcode only skips a QR code, and QR only skips a barcode`() {
+        val square = squareFrame("ZAKA-QR")
+        val striped = linearFrame(ean, BarcodeSymbology.EAN13)
+
+        assertNull(BarcodeReader.read(square.pixels, square.width, square.height, kind = ScanKind.BARCODE))
+        assertNull(BarcodeReader.read(striped.pixels, striped.width, striped.height, kind = ScanKind.QR))
+        assertEquals("ZAKA-QR", BarcodeReader.read(square.pixels, square.width, square.height, kind = ScanKind.QR)?.number)
+        assertEquals(ean, BarcodeReader.read(striped.pixels, striped.width, striped.height, kind = ScanKind.BARCODE)?.number)
+    }
+
+    @Test
+    fun `a photo's colour pixels are read, sideways too`() {
+        val frame = turn(linearFrame(ean, BarcodeSymbology.EAN13))
+        // Ink on a cream card, as a photo would have it, not pure black on white.
+        val argb = IntArray(frame.width * frame.height) { i ->
+            if (frame.pixels[i] == BLACK) 0xFF1A1A1A.toInt() else 0xFFF4F1EA.toInt()
+        }
+        val scanned = BarcodeReader.readPixels(argb, frame.width, frame.height)
+
+        assertEquals(ean, scanned?.number)
+    }
+
+    @Test
+    fun `a photo too small for its pixel count is refused`() {
+        assertNull(BarcodeReader.readPixels(IntArray(10), 100, 100))
+    }
+
     /** A quarter turn anticlockwise, so readAnyOrientation has to undo it. */
     private fun turn(frame: Frame): Frame {
         val turned = ByteArray(frame.width * frame.height)

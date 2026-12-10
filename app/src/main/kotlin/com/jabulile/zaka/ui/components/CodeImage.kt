@@ -37,10 +37,12 @@ fun CodeImage(
     description: String,
     modifier: Modifier = Modifier,
     barHeight: Dp = 150.dp,
+    /** The white margin around the code; a caller with its own white panel passes 0. */
+    padding: Dp = 12.dp,
 ) {
     val surface = modifier
         .background(Color.White, RoundedCornerShape(12.dp))
-        .padding(12.dp)
+        .padding(padding)
         .clearAndSetSemantics { contentDescription = description }
 
     when (code) {

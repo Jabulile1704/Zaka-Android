@@ -566,6 +566,7 @@ private fun ExpenseRow(
             MoneyText(
                 amount = expense.amount,
                 style = androidx.compose.ui.text.TextStyle(
+                    fontFamily = com.jabulile.zaka.ui.theme.Inter,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                 ),

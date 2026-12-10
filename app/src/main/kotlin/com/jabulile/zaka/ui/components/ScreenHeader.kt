@@ -118,6 +118,7 @@ fun GlassIconButton(
 object ZakaType {
     /** "Expenses", "Insights": 34, extra bold, pulled in a little. */
     val screenTitle = TextStyle(
+        fontFamily = com.jabulile.zaka.ui.theme.Inter,
         fontSize = 34.sp,
         lineHeight = 40.sp,
         fontWeight = FontWeight.ExtraBold,
@@ -126,6 +127,7 @@ object ZakaType {
 
     /** "SPENT THIS MONTH": the small capitals above a figure. */
     val overline = TextStyle(
+        fontFamily = com.jabulile.zaka.ui.theme.Inter,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.6.sp,
@@ -133,12 +135,14 @@ object ZakaType {
 
     /** A section's name between panels: "By category", "Today". */
     val section = TextStyle(
+        fontFamily = com.jabulile.zaka.ui.theme.Inter,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
     )
 
     /** A hero figure. Size varies by screen, so it is given at the call. */
     fun figure(size: Int, tracking: Float = -1f) = TextStyle(
+        fontFamily = com.jabulile.zaka.ui.theme.Inter,
         fontSize = size.sp,
         lineHeight = (size + 6).sp,
         fontWeight = FontWeight.ExtraBold,

@@ -659,45 +659,38 @@ private fun EditCard(
     }
     BackHandler { if (scanning) scanning = false else onClose() }
 
+    // The person's own cards, for the found sheet's "We think this is a … card".
+    val saved by remember(cards) { cards.observeAll() }.collectAsStateWithLifecycle(emptyList())
+    val known = remember(saved) { saved.map { it.number to it.name } }
+
     if (scanning) {
-        Scaffold(modifier = modifier.fillMaxSize(), containerColor = Color.Black) { insets ->
-            CardScannerScreen(
-                onScanned = {
-                    form.scanned(it)
-                    scanning = false
-                },
-                onCancel = { scanning = false },
-                modifier = Modifier.padding(insets),
-            )
-        }
+        CardScannerScreen(
+            onScanned = { scanned, name ->
+                form.scanned(scanned)
+                if (name != null) form.nameChanged(name)
+                scanning = false
+            },
+            onCancel = { scanning = false },
+            modifier = modifier.fillMaxSize(),
+            currentName = state.name,
+            tintHex = state.tintHex,
+            knownCards = known,
+        )
         return
     }
 
-    ZakaBackdrop(modifier = modifier, orbs = DefaultOrbs) {
-    ZakaFormSheet(
-        title = stringResource(if (cardId == null) R.string.card_new else R.string.card_edit),
-        closeLabel = stringResource(R.string.form_close),
-        onClose = onClose,
-    ) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-        ) { insets ->
-            CardFormScreen(
-                state = state,
-                onName = form::nameChanged,
-                onNumber = form::numberChanged,
-                onSymbology = form::symbologyChosen,
-                onTint = form::tintChosen,
-                onSave = form::save,
-                onDelete = form::delete,
-                onCancel = onClose,
-                modifier = Modifier.padding(insets),
-                onScan = { scanning = true },
-            )
-        }
-    }
-    }
+    // A full page, as designed, rather than a sheet over the tabs.
+    CardFormScreen(
+        state = state,
+        onName = form::nameChanged,
+        onNumber = form::numberChanged,
+        onTint = form::tintChosen,
+        onSave = form::save,
+        onDelete = form::delete,
+        onCancel = onClose,
+        modifier = modifier.fillMaxSize(),
+        onScan = { scanning = true },
+    )
 }
 
 @Composable

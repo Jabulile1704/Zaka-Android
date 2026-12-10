@@ -279,6 +279,7 @@ private fun CategoryPanel(
                         MoneyText(
                             amount = slice.amount,
                             style = androidx.compose.ui.text.TextStyle(
+                                fontFamily = com.jabulile.zaka.ui.theme.Inter,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                             ),

@@ -336,6 +336,7 @@ private fun DateAndNote(
                     .fillMaxWidth()
                     .semantics { contentDescription = noteLabel },
                 textStyle = TextStyle(
+                    fontFamily = com.jabulile.zaka.ui.theme.Inter,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
