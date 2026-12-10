@@ -153,6 +153,9 @@ fun CardScannerScreen(
 /** Bright enough to read as "done" on any card colour behind it. */
 private val FoundGreen = Color(0xFF22C55E)
 
+/** Zaka's brass, bright enough to read against a dark camera picture. */
+private val ScanGold = Color(0xFFF2B930)
+
 @Composable
 private fun Viewfinder(
     onScanned: (Scanned) -> Unit,
@@ -278,6 +281,32 @@ private fun Viewfinder(
             }
         }
 
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(top = 92.dp, start = 24.dp, end = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(if (found == null) R.string.scan_heading else R.string.scan_got_it),
+                color = Color.White,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (found == null) {
+                Text(
+                    text = stringResource(R.string.scan_subheading),
+                    color = Color.White.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+
         val result = found
         Box(
             modifier = Modifier
@@ -318,8 +347,8 @@ private fun ScanWindow(found: Boolean, modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Reverse),
         label = "sweep",
     )
-    val accent = MaterialTheme.colorScheme.primary
-    val bracket by animateColorAsState(if (found) FoundGreen else Color.White, label = "bracket")
+    val accent = ScanGold
+    val bracket by animateColorAsState(if (found) FoundGreen else ScanGold, label = "bracket")
 
     Canvas(modifier = modifier) {
         val w = size.width * 0.84f
@@ -343,6 +372,15 @@ private fun ScanWindow(found: Boolean, modifier: Modifier = Modifier) {
                 size = androidx.compose.ui.geometry.Size(w, h),
                 cornerRadius = CornerRadius(radius),
             )
+            val c = Offset(left + w / 2f, top + h / 2f)
+            val r = 30.dp.toPx()
+            drawCircle(FoundGreen, radius = r, center = c)
+            val tick = Path().apply {
+                moveTo(c.x - r * 0.42f, c.y + r * 0.02f)
+                lineTo(c.x - r * 0.1f, c.y + r * 0.34f)
+                lineTo(c.x + r * 0.45f, c.y - r * 0.3f)
+            }
+            drawPath(tick, Color.White, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
         } else {
             val y = top + h * sweep
             drawRect(
@@ -402,33 +440,47 @@ private fun ScannerButton(icon: ImageVector, label: String, onClick: () -> Unit)
 @Composable
 private fun Looking(onTypeInstead: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(Color.Black.copy(alpha = 0.55f))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(28.dp))
-            .padding(horizontal = 20.dp, vertical = 18.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
-            Text(
-                text = stringResource(R.string.scan_looking),
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp,
-            )
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.Black.copy(alpha = 0.5f))
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = ScanGold)
+            Text(text = stringResource(R.string.scan_looking), color = Color.White, fontWeight = FontWeight.SemiBold)
         }
-        Text(
-            text = stringResource(R.string.scan_hint),
-            color = Color.White.copy(alpha = 0.8f),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
-        TextButton(onClick = onTypeInstead) {
-            Text(stringResource(R.string.scan_type_instead), color = Color.White, fontWeight = FontWeight.SemiBold)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.scan_wont_scan),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.scan_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(
+                onClick = onTypeInstead,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text(stringResource(R.string.scan_type_it), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -465,7 +517,7 @@ internal fun ConfirmScan(
             }
             Text(
                 text = stringResource(R.string.scan_found),
-                color = FoundGreen,
+                color = Color(0xFF1B7A3E),
                 fontWeight = FontWeight.Bold,
             )
         }

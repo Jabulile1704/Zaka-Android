@@ -56,6 +56,17 @@
     <string name="export_chooser">Share your Zaka export</string>
 
     <string name="card_scan">Scan the barcode</string>
+    <string name="card_scan_card">Scan the card</string>
+    <string name="card_popular_stores">Popular stores</string>
+    <string name="card_preview_caption">Live preview, exactly how it shows at the till</string>
+    <string name="card_preview_badge">Loyalty</string>
+    <string name="card_preview_placeholder_name">Your card</string>
+    <string name="card_preview_placeholder_code">Scan or type the number</string>
+    <string name="scan_heading">Point at the barcode</string>
+    <string name="scan_subheading">Hold steady — Zaka reads it automatically</string>
+    <string name="scan_got_it">Got it!</string>
+    <string name="scan_wont_scan">Card won\'t scan?</string>
+    <string name="scan_type_it">Type it in</string>
     <string name="scan_hint">Fit the barcode inside the frame and hold steady, about a hand\'s width away. Tap to focus.</string>
     <string name="scan_looking">Looking for a barcode…</string>
     <string name="scan_found">Found it</string>

@@ -18,10 +18,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -96,6 +106,44 @@ fun CardFormScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // The card as it will look at the till, updating as the form fills.
+        LivePreview(
+            name = state.name,
+            tintHex = state.tintHex,
+            preview = preview,
+        )
+        Text(
+            text = stringResource(R.string.card_preview_caption),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        if (onScan != null) {
+            Button(
+                onClick = onScan,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Icon(
+                    imageVector = ZakaIcons.Scan,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.size(10.dp))
+                Text(stringResource(R.string.card_scan_card), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Text(
+            text = stringResource(R.string.card_popular_stores),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() },
+        )
+        StorePicker(chosen = state.name, onPick = onName)
+
         OutlinedTextField(
             value = state.name,
             onValueChange = onName,
@@ -104,6 +152,7 @@ fun CardFormScreen(
                 .focusRequester(nameFocus),
             label = { Text(stringResource(R.string.card_name)) },
             singleLine = true,
+            shape = RoundedCornerShape(16.dp),
         )
 
         OutlinedTextField(
@@ -112,6 +161,7 @@ fun CardFormScreen(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.card_number)) },
             singleLine = true,
+            shape = RoundedCornerShape(16.dp),
             isError = state.number.isNotEmpty() && !state.drawable,
             supportingText = {
                 Text(
@@ -125,18 +175,6 @@ fun CardFormScreen(
                 )
             },
         )
-
-        if (onScan != null) {
-            OutlinedButton(onClick = onScan, modifier = Modifier.fillMaxWidth()) {
-                Icon(
-                    imageVector = ZakaIcons.Scan,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(stringResource(R.string.card_scan))
-            }
-        }
 
         Text(
             text = stringResource(R.string.card_type),
@@ -164,18 +202,10 @@ fun CardFormScreen(
         )
         TintPicker(chosen = state.tintHex, onTint = onTint)
 
-        if (preview != null) {
-            CodeImage(
-                code = preview,
-                description = stringResource(R.string.card_preview_description),
-                modifier = Modifier.fillMaxWidth(),
-                barHeight = 90.dp,
-            )
-        }
-
         Button(
             onClick = onSave,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(18.dp),
             enabled = state.canSave,
         ) {
             Text(
@@ -183,7 +213,7 @@ fun CardFormScreen(
             )
         }
 
-        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.form_cancel))
         }
 
@@ -235,6 +265,95 @@ private fun TintPicker(
                         this.selected = selected
                     },
             )
+        }
+    }
+}
+
+/** Shops people in South Africa most often carry a card for; a tap fills the name. */
+private val PopularStores = listOf("Clicks", "Dis-Chem", "Checkers", "Pick n Pay", "Woolworths", "Shoprite")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StorePicker(chosen: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PopularStores.forEach { store ->
+            FilterChip(
+                selected = chosen.trim().equals(store, ignoreCase = true),
+                onClick = { onPick(store) },
+                label = { Text(store) },
+                shape = RoundedCornerShape(18.dp),
+            )
+        }
+    }
+}
+
+/**
+ * A full-size card in the chosen colour, with the name and the code drawn the
+ * way the till will see them. Before there is a number it says what goes there.
+ */
+@Composable
+private fun LivePreview(
+    name: String,
+    tintHex: String,
+    preview: com.jabulile.zaka.core.CodeMatrix?,
+    modifier: Modifier = Modifier,
+) {
+    val tint = tintHex.hexColor()
+    val ink = if (tint.luminance() > 0.45f) Color(0xFF3F2E00) else Color.White
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(210.dp)
+            .shadow(14.dp, shape, clip = false)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(tint, Color(tint.red * 0.55f, tint.green * 0.55f, tint.blue * 0.55f))))
+            .border(1.dp, Color.White.copy(alpha = 0.45f), shape)
+            .padding(18.dp),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = name.ifBlank { stringResource(R.string.card_preview_placeholder_name) },
+                color = ink,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.card_preview_badge),
+                color = ink.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (preview != null) {
+            CodeImage(
+                code = preview,
+                description = stringResource(R.string.card_preview_description),
+                modifier = Modifier.fillMaxWidth(),
+                barHeight = 58.dp,
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(82.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.22f))
+                    .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.card_preview_placeholder_code),
+                    color = ink,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
