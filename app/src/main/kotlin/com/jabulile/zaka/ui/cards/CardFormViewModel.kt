@@ -24,7 +24,7 @@ data class CardFormUiState(
     val symbology: BarcodeSymbology = BarcodeSymbology.CODE128,
     /** Once the user picks a type, typing must stop changing it under them. */
     val symbologyChosenByHand: Boolean = false,
-    val tintHex: String = CardTint.palette[0],
+    val tintHex: String = DefaultTint,
     val editing: Boolean = false,
     val loaded: Boolean = false,
     val saving: Boolean = false,

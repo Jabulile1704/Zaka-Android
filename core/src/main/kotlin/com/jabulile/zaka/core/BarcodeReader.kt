@@ -16,6 +16,18 @@ data class Scanned(
     val formatName: String? = null,
 )
 
+/** What the scanner is told to look for: the switch above the viewfinder. */
+enum class ScanKind {
+    /** Striped codes only: EAN, UPC, Code 128 and the rest. */
+    BARCODE,
+
+    /** Square codes only. */
+    QR,
+
+    /** Anything Zaka can read. */
+    ANY,
+}
+
 /**
  * Reads a barcode out of one camera frame.
  *
@@ -28,6 +40,8 @@ data class Scanned(
  * decoding be tested by encoding a code and reading it straight back.
  */
 object BarcodeReader {
+    private val SQUARE = listOf(BarcodeFormat.QR_CODE)
+
     private val FORMATS = listOf(
         BarcodeFormat.EAN_13,
         BarcodeFormat.CODE_128,
@@ -44,6 +58,14 @@ object BarcodeReader {
         BarcodeFormat.CODABAR,
     )
 
+    private val STRIPED = FORMATS - SQUARE.toSet()
+
+    private fun formatsFor(kind: ScanKind) = when (kind) {
+        ScanKind.BARCODE -> STRIPED
+        ScanKind.QR -> SQUARE
+        ScanKind.ANY -> FORMATS
+    }
+
     /**
      * Null when the frame holds no readable code, which is most frames — this
      * is called on every one the camera produces.
@@ -57,6 +79,7 @@ object BarcodeReader {
         width: Int,
         height: Int,
         rowStride: Int = width,
+        kind: ScanKind = ScanKind.ANY,
     ): Scanned? {
         if (width <= 0 || height <= 0) return null
         if (luminance.size < rowStride * height) return null
@@ -72,17 +95,16 @@ object BarcodeReader {
             false,
         )
 
-        val reader = MultiFormatReader().apply {
-            setHints(
-                mapOf(
-                    DecodeHintType.POSSIBLE_FORMATS to FORMATS,
-                    DecodeHintType.TRY_HARDER to true,
-                ),
-            )
-        }
+        // The hints go in the decode call itself: MultiFormatReader's
+        // one-argument decode() clears any hints set beforehand, which
+        // silently dropped both the format list and TRY_HARDER.
+        val hints = mapOf(
+            DecodeHintType.POSSIBLE_FORMATS to formatsFor(kind),
+            DecodeHintType.TRY_HARDER to true,
+        )
 
         return try {
-            val result = reader.decode(BinaryBitmap(HybridBinarizer(source)))
+            val result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)), hints)
             val text = result.text?.takeIf { it.isNotBlank() } ?: return null
             Scanned(
                 number = text,
@@ -111,11 +133,36 @@ object BarcodeReader {
         width: Int,
         height: Int,
         rowStride: Int = width,
+        kind: ScanKind = ScanKind.ANY,
     ): Scanned? {
-        read(luminance, width, height, rowStride)?.let { return it }
+        read(luminance, width, height, rowStride, kind)?.let { return it }
 
         val turned = rotateQuarterTurn(luminance, width, height, rowStride) ?: return null
-        return read(turned, height, width, height)
+        return read(turned, height, width, height, kind)
+    }
+
+    /**
+     * Reads a code out of a photo, given as packed ARGB pixels (what
+     * Android's Bitmap.getPixels gives). Each pixel becomes one luminance
+     * byte, the same plane a camera frame provides, so the photo gets the
+     * same reader and the same quarter-turn retry.
+     */
+    fun readPixels(
+        argb: IntArray,
+        width: Int,
+        height: Int,
+        kind: ScanKind = ScanKind.ANY,
+    ): Scanned? {
+        if (width <= 0 || height <= 0 || argb.size < width * height) return null
+        val luminance = ByteArray(width * height) { i ->
+            val p = argb[i]
+            val r = (p shr 16) and 0xFF
+            val g = (p shr 8) and 0xFF
+            val b = p and 0xFF
+            // Rec. 601 weights, in integers: (77r + 150g + 29b) / 256.
+            ((77 * r + 150 * g + 29 * b) shr 8).toByte()
+        }
+        return readAnyOrientation(luminance, width, height, width, kind)
     }
 
     /** Clockwise, into a tightly packed plane of [height] x [width]. */
