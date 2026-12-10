@@ -57,8 +57,10 @@ import com.jabulile.zaka.ui.theme.ZakaFormSheet
  * Setting a category's monthly budget, in the same sheet the add-expense
  * screen uses: the amount as the headline, then the category as pills.
  *
- * Adding offers only the categories with no budget yet; editing shows the
- * one category being changed and offers to remove its budget.
+ * Adding offers all categories, starting on one with no budget yet; picking
+ * one that already has a budget fills in its amount and kind, so saving
+ * changes that budget. Editing shows the one category being changed and
+ * offers to remove its budget.
  */
 @Composable
 fun BudgetSheet(
@@ -78,8 +80,8 @@ fun BudgetSheet(
             if (current > 0.0) String.format(Locale.ROOT, "%.2f", current).removeSuffix(".00") else "",
         )
     }
-    val choices = if (editing != null) listOf(editing) else state.unbudgeted
-    var chosen by rememberSaveable { mutableStateOf(editing ?: choices.firstOrNull()) }
+    val choices = if (editing != null) listOf(editing) else ExpenseCategory.entries
+    var chosen by rememberSaveable { mutableStateOf(editing ?: state.unbudgeted.firstOrNull() ?: choices.firstOrNull()) }
     // A new budget starts as every month, the usual case; editing keeps
     // whichever kind it already is.
     var onceOff by rememberSaveable { mutableStateOf(editing != null && editing in state.onceOff) }
@@ -107,7 +109,22 @@ fun BudgetSheet(
 
             GroupedCategoryChips(
                 selected = chosen,
-                onChoose = { chosen = it },
+                onChoose = { picked ->
+                    if (picked != chosen) {
+                        val existing = state.summary.lines.firstOrNull { it.category == picked }?.budget ?: 0.0
+                        // An existing budget is shown as it is; leaving one
+                        // takes its figure away again, so a new one starts clean.
+                        val wasExisting = (state.summary.lines.firstOrNull { it.category == chosen }?.budget ?: 0.0) > 0.0
+                        if (existing > 0.0) {
+                            text = String.format(Locale.ROOT, "%.2f", existing).removeSuffix(".00")
+                            onceOff = picked in state.onceOff
+                        } else if (wasExisting) {
+                            text = ""
+                            onceOff = false
+                        }
+                    }
+                    chosen = picked
+                },
                 categories = choices,
             )
 

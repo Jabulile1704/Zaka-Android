@@ -113,7 +113,6 @@ fun BudgetScreen(
                     icon = LineIcons.Plus,
                     contentDescription = stringResource(R.string.budget_add_another),
                     onClick = onAddBudget,
-                    enabled = state.unbudgeted.isNotEmpty(),
                 )
             }
         }
