@@ -30,7 +30,7 @@
     <string name="card_add">Add a card</string>
     <string name="card_name">Shop</string>
     <string name="card_number">Card number</string>
-    <string name="card_number_hint">Type it, or scan the barcode once that arrives.</string>
+    <string name="card_number_hint">Type it, or tap Scan the card.</string>
     <string name="card_number_undrawable">This number cannot be drawn as %1$s.</string>
     <string name="card_type">Barcode type</string>
     <string name="card_colour">Colour</string>

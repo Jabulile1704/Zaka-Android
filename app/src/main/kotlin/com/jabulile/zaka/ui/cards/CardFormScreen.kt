@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -36,15 +37,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -79,7 +77,6 @@ fun CardFormScreen(
     modifier: Modifier = Modifier,
     onScan: (() -> Unit)? = null,
 ) {
-    val nameFocus = remember { FocusRequester() }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     if (confirmingDelete) {
         ConfirmCardDelete(
@@ -90,9 +87,6 @@ fun CardFormScreen(
             },
             onDismiss = { confirmingDelete = false },
         )
-    }
-    LaunchedEffect(state.loaded) {
-        if (state.loaded && !state.editing) nameFocus.requestFocus()
     }
 
     val preview = remember(state.number, state.symbology) {
@@ -109,6 +103,7 @@ fun CardFormScreen(
         // The card as it will look at the till, updating as the form fills.
         LivePreview(
             name = state.name,
+            number = state.number,
             tintHex = state.tintHex,
             preview = preview,
         )
@@ -147,9 +142,7 @@ fun CardFormScreen(
         OutlinedTextField(
             value = state.name,
             onValueChange = onName,
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(nameFocus),
+            modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.card_name)) },
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
@@ -298,6 +291,7 @@ private fun StorePicker(chosen: String, onPick: (String) -> Unit, modifier: Modi
 @Composable
 private fun LivePreview(
     name: String,
+    number: String,
     tintHex: String,
     preview: com.jabulile.zaka.core.CodeMatrix?,
     modifier: Modifier = Modifier,
@@ -332,12 +326,36 @@ private fun LivePreview(
         }
         Spacer(modifier = Modifier.weight(1f))
         if (preview != null) {
-            CodeImage(
-                code = preview,
-                description = stringResource(R.string.card_preview_description),
-                modifier = Modifier.fillMaxWidth(),
-                barHeight = 58.dp,
-            )
+            // The same white panel as the Cards list: the code, then the number.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White)
+                    .padding(bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                CodeImage(
+                    code = preview,
+                    description = stringResource(R.string.card_preview_description),
+                    // A square QR code at full width would burst out of the card.
+                    modifier = if (preview is com.jabulile.zaka.core.CodeMatrix.Linear) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier.width(96.dp)
+                    },
+                    barHeight = 44.dp,
+                )
+                Text(
+                    text = number.trim(),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 2.sp,
+                    color = Color(0xFF1D1B16),
+                    maxLines = 1,
+                )
+            }
         } else {
             Box(
                 modifier = Modifier
