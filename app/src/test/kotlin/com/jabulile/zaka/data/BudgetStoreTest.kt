@@ -69,4 +69,54 @@ class BudgetStoreTest {
         assertEquals(1, all.size)
         assertFalse(ExpenseCategory.OTHERS in all)
     }
+
+    private val december = java.time.YearMonth.of(2026, 12)
+    private val january = java.time.YearMonth.of(2027, 1)
+
+    @Test
+    fun `a once-off budget wins for its own month and is gone the month after`() = runTest {
+        budgets.set(ExpenseCategory.GROCERIES, 2_500.0)
+        budgets.set(ExpenseCategory.GROCERIES, 4_000.0, onlyIn = december)
+
+        assertEquals(MonthBudget(4_000.0, onceOff = true), budgets.observeFor(december).first()[ExpenseCategory.GROCERIES])
+        assertEquals(MonthBudget(2_500.0, onceOff = false), budgets.observeFor(january).first()[ExpenseCategory.GROCERIES])
+    }
+
+    @Test
+    fun `a once-off with no every-month budget behind it leaves nothing next month`() = runTest {
+        budgets.set(ExpenseCategory.TRAVELLING, 3_000.0, onlyIn = december)
+
+        assertEquals(3_000.0, budgets.observeAll(december).first()[ExpenseCategory.TRAVELLING]!!, 0.0)
+        assertTrue(budgets.observeAll(january).first().isEmpty())
+    }
+
+    @Test
+    fun `choosing every month replaces this month's once-off`() = runTest {
+        budgets.set(ExpenseCategory.GYM, 800.0, onlyIn = december)
+        budgets.set(ExpenseCategory.GYM, 500.0, onlyIn = null)
+
+        val now = java.time.YearMonth.now()
+        // The every-month save clears the once-off for the month it was made in.
+        budgets.set(ExpenseCategory.GYM, 900.0, onlyIn = now)
+        budgets.set(ExpenseCategory.GYM, 500.0)
+        assertEquals(MonthBudget(500.0, onceOff = false), budgets.observeFor(now).first()[ExpenseCategory.GYM])
+    }
+
+    @Test
+    fun `removing a budget clears both kinds for that month`() = runTest {
+        budgets.set(ExpenseCategory.RENT, 6_500.0)
+        budgets.set(ExpenseCategory.RENT, 7_000.0, onlyIn = december)
+
+        budgets.remove(ExpenseCategory.RENT, december)
+
+        assertTrue(budgets.observeFor(december).first().isEmpty())
+    }
+
+    @Test
+    fun `once-offs for months already over are tidied away`() = runTest {
+        database.budgets().put(BudgetEntity("dates", 600.0, "2025-02"))
+        budgets.set(ExpenseCategory.RENT, 6_500.0, onlyIn = december)
+
+        assertTrue(database.budgets().all().none { it.month == "2025-02" })
+    }
 }

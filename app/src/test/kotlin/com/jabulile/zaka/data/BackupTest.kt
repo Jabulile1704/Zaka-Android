@@ -139,4 +139,17 @@ class BackupTest {
         val text = ZakaBackup.encode(sample, 1L).replace("18250.75", "1e308")
         assertEquals(0.0, ZakaBackup.decode(text).monthlyIncome, 0.0)
     }
+
+    @Test
+    fun `a once-off budget survives a backup, and old backups read as every month`() {
+        val withOnceOff = sample.copy(budgets = sample.budgets + BudgetEntity("dates", 900.0, "2026-12"))
+        assertEquals(withOnceOff.budgets, ZakaBackup.decode(ZakaBackup.encode(withOnceOff, 1L)).budgets)
+
+        val old = ZakaBackup.encode(sample, 1L).replace(Regex(",\\s*\"month\": \"\""), "")
+        assertTrue(!old.contains("\"month\""))
+        assertEquals("", ZakaBackup.decode(old).budgets.single().month)
+
+        val bad = ZakaBackup.encode(withOnceOff, 1L).replace("2026-12", "2026-13")
+        assertThrows(BackupFormatException::class.java) { ZakaBackup.decode(bad) }
+    }
 }

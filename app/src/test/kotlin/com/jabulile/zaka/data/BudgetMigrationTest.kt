@@ -61,4 +61,46 @@ class BudgetMigrationTest {
             }
         }
     }
+
+    @Test
+    fun `version 2 budgets become every-month budgets in version 3`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(null)
+            .callback(object : SupportSQLiteOpenHelper.Callback(2) {
+                override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                    // The budgets table exactly as version 2 created it.
+                    ZakaDatabase.MIGRATION_1_2.migrate(db)
+                    db.execSQL("INSERT INTO budgets VALUES ('rent', 6500.0)")
+                    db.execSQL("INSERT INTO budgets VALUES ('groceries', 2500.5)")
+                }
+
+                override fun onUpgrade(
+                    db: androidx.sqlite.db.SupportSQLiteDatabase,
+                    oldVersion: Int,
+                    newVersion: Int,
+                ) = Unit
+            })
+            .build()
+
+        FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.use { db ->
+            ZakaDatabase.MIGRATION_2_3.migrate(db)
+
+            db.query("SELECT category, amount, month FROM budgets ORDER BY category").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("groceries", it.getString(0))
+                assertEquals(2500.5, it.getDouble(1), 1e-9)
+                assertEquals("", it.getString(2))
+                assertTrue(it.moveToNext())
+                assertEquals("rent", it.getString(0))
+                assertEquals("", it.getString(2))
+            }
+            // A category can now hold an every-month budget and a once-off.
+            db.execSQL("INSERT INTO budgets VALUES ('rent', 7000.0, '2026-12')")
+            db.query("SELECT COUNT(*) FROM budgets WHERE category = 'rent'").use {
+                it.moveToFirst()
+                assertEquals(2, it.getInt(0))
+            }
+        }
+    }
 }
