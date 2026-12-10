@@ -37,7 +37,7 @@ Screenshots are from a seeded emulator, not real spending.
 
 ## Where this is
 
-**Version 1.3.7.** All four sprints are done: Expenses, Insights, Budgets and
+**Version 1.3.8.** All four sprints are done: Expenses, Insights, Budgets and
 Cards, the camera scanner, CSV export, the splash and first-run tutorial, and
 the Google Play release work. 1.2.0 brought the glass redesign; 1.3.0 adds a
 backup you can save and restore (a JSON file, through the system file picker,
@@ -55,6 +55,7 @@ income and settings when moving to a new phone.
 1.3.6 lets a budget be once-off for this month, or every month.
 1.3.7 redesigns adding a card (live card preview, scan from a photo, Inter
 font) and gives Add expense and Add budget a calmer category icon grid.
+1.3.8 lets Add budget offer all 18 categories again.
 
 | Sprint | What it delivers |
 | --- | --- |
@@ -70,6 +71,7 @@ font) and gives Add expense and Add budget a calmer category icon grid.
 | 1.3.5 | Tablet layout, bolder tab bar, settings kept on a new phone |
 | 1.3.6 | Once-off or every-month budgets |
 | 1.3.7 | Add card redesign, Inter font, category icon grid |
+| 1.3.8 | All 18 categories in Add budget |
 
 Work is tracked as [issues](https://github.com/Jabulile1704/Zaka-Android/issues)
 on the [board](https://github.com/users/Jabulile1704/projects/12).
