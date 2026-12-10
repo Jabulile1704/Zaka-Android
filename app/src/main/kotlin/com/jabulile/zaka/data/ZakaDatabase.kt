@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [ExpenseEntity::class, LoyaltyCardEntity::class, BudgetEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class ZakaDatabase : RoomDatabase() {
@@ -43,7 +43,7 @@ abstract class ZakaDatabase : RoomDatabase() {
                 context.applicationContext,
                 ZakaDatabase::class.java,
                 FILE_NAME,
-            ).addMigrations(MIGRATION_1_2).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
         /**
          * Budgets arrive. Nothing already stored is touched: this adds a
@@ -58,6 +58,30 @@ abstract class ZakaDatabase : RoomDatabase() {
                         "`amount` REAL NOT NULL, " +
                         "PRIMARY KEY(`category`))",
                 )
+            }
+        }
+
+        /**
+         * Once-off budgets arrive: a month column, part of the key. SQLite
+         * cannot change a primary key in place, so the table is rebuilt and
+         * every budget already set is copied across as an every-month one,
+         * which is exactly what it was.
+         */
+        internal val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(connection: SupportSQLiteDatabase) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budgets_new` (" +
+                        "`category` TEXT NOT NULL, " +
+                        "`amount` REAL NOT NULL, " +
+                        "`month` TEXT NOT NULL DEFAULT '', " +
+                        "PRIMARY KEY(`category`, `month`))",
+                )
+                connection.execSQL(
+                    "INSERT INTO `budgets_new` (`category`, `amount`, `month`) " +
+                        "SELECT `category`, `amount`, '' FROM `budgets`",
+                )
+                connection.execSQL("DROP TABLE `budgets`")
+                connection.execSQL("ALTER TABLE `budgets_new` RENAME TO `budgets`")
             }
         }
     }

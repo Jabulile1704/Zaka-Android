@@ -130,6 +130,11 @@
     <string name="budget_income_title">Monthly income</string>
     <string name="budget_income_help">What you expect to come in each month. Used only on this screen, and only on your phone.</string>
     <string name="budget_amount_help">What this category is allowed each month. It carries forward until you change it.</string>
+    <string name="budget_once_help">What this category is allowed in %1$s only. Next month it goes back to its usual budget, or to none.</string>
+    <string name="budget_repeat_every">Every month</string>
+    <string name="budget_repeat_once">%1$s only</string>
+    <string name="budget_repeat_label">How often</string>
+    <string name="budget_once_tag">%1$s only</string>
     <string name="budget_amount_label">Amount</string>
     <string name="budget_save">Save</string>
     <string name="budget_cancel">Cancel</string>

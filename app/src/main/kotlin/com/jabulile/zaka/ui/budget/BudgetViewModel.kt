@@ -26,6 +26,8 @@ data class BudgetUiState(
     val summary: BudgetSummary = BudgetSummary(income = 0.0, spent = 0.0, lines = emptyList()),
     /** Categories with no budget set, offered for adding one. */
     val unbudgeted: List<ExpenseCategory> = emptyList(),
+    /** Categories whose budget this month is a once-off, for this month only. */
+    val onceOff: Set<ExpenseCategory> = emptySet(),
     val month: YearMonth,
     /** Days left in the month, today included. The figure that makes it urgent. */
     val daysLeft: Int = 0,
@@ -36,9 +38,10 @@ data class BudgetUiState(
  * The budget screen's state: what comes in, what is allowed out, and what has
  * actually gone.
  *
- * Budgets carry forward rather than being set per month. Re-entering them
- * every month is the thing that makes people stop using a budget app, and a
- * budget that resets to nothing on the first is worse than no budget at all.
+ * Budgets carry forward by default rather than being set per month.
+ * Re-entering them every month is the thing that makes people stop using a
+ * budget app. A once-off is the exception the person chooses: a month with a
+ * holiday or a birthday in it, after which the usual budget applies again.
  */
 class BudgetViewModel(
     private val budgets: BudgetRepository,
@@ -59,11 +62,12 @@ class BudgetViewModel(
             val month = YearMonth.from(today)
             emitAll(
                 combine(
-                    budgets.observeAll(),
+                    budgets.observeFor(month),
                     expenses.observeMonthBreakdown(month),
                     expenses.observeMonthTotal(month),
                     income,
-                ) { budgets, spending, total, income ->
+                ) { monthBudgets, spending, total, income ->
+                    val budgets = monthBudgets.mapValues { it.value.amount }
                     BudgetUiState(
                         summary = BudgetSummary.of(
                             income = income,
@@ -72,6 +76,7 @@ class BudgetViewModel(
                             totalSpent = total,
                         ),
                         unbudgeted = ExpenseCategory.entries.filterNot { it in budgets },
+                        onceOff = monthBudgets.filterValues { it.onceOff }.keys,
                         month = month,
                         daysLeft = month.lengthOfMonth() - today.dayOfMonth + 1,
                         loaded = true,
@@ -88,13 +93,17 @@ class BudgetViewModel(
         preferences.monthlyIncome = amount.coerceAtLeast(0.0)
     }
 
-    /** Sets a budget, or clears it when the amount is nothing. */
-    fun setBudget(category: ExpenseCategory, amount: Double) {
-        viewModelScope.launch { budgets.set(category, amount) }
+    /**
+     * Sets a budget, or clears it when the amount is nothing. [onceOff] makes
+     * it this month's only; otherwise it carries forward every month.
+     */
+    fun setBudget(category: ExpenseCategory, amount: Double, onceOff: Boolean = false) {
+        val month = YearMonth.now(clock)
+        viewModelScope.launch { budgets.set(category, amount, onlyIn = if (onceOff) month else null) }
     }
 
     fun removeBudget(category: ExpenseCategory) {
-        viewModelScope.launch { budgets.remove(category) }
+        viewModelScope.launch { budgets.remove(category, YearMonth.now(clock)) }
     }
 
     companion object {

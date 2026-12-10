@@ -317,8 +317,8 @@ fun ZakaApp(
         BudgetSheet(
             state = budgetState,
             editing = budgetEditing,
-            onSave = { category, amount ->
-                budgetModel.setBudget(category, amount)
+            onSave = { category, amount, onceOff ->
+                budgetModel.setBudget(category, amount, onceOff)
                 close()
             },
             onRemove = {

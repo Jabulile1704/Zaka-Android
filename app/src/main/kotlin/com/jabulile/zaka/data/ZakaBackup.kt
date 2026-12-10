@@ -69,7 +69,10 @@ object ZakaBackup {
                 "budgets",
                 JSONArray(
                     snapshot.budgets.map {
-                        JSONObject().put("category", it.category).put("amount", it.amount)
+                        JSONObject()
+                            .put("category", it.category)
+                            .put("amount", it.amount)
+                            .put("month", it.month)
                     },
                 ),
             )
@@ -114,6 +117,9 @@ object ZakaBackup {
                     BudgetEntity(
                         category = it.getString("category"),
                         amount = it.getDouble("amount").requireAmount(),
+                        // Absent in backups from before once-off budgets,
+                        // where every budget was an every-month one.
+                        month = it.optString("month", BudgetEntity.EVERY_MONTH).requireMonth(),
                     )
                 },
                 monthlyIncome = if (income.isFinite() && income in 0.0..Money.MAX) income else 0.0,
@@ -133,6 +139,11 @@ object ZakaBackup {
 
     private fun Double.requireAmount(): Double =
         if (isFinite() && this in 0.0..Money.MAX) this else throw BackupFormatException("Bad amount")
+
+    /** Blank for every month, or a month such as "2026-12". */
+    private fun String.requireMonth(): String =
+        if (isEmpty() || Regex("""\d{4}-(0[1-9]|1[0-2])""").matches(this)) this
+        else throw BackupFormatException("Bad month")
 
     private fun String.requireText(): String =
         trim().ifEmpty { throw BackupFormatException("Empty card") }

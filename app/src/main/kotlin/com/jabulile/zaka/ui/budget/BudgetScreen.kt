@@ -45,6 +45,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jabulile.zaka.R
+import java.time.format.TextStyle
 import com.jabulile.zaka.core.BudgetLine
 import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.core.Money
@@ -137,6 +138,11 @@ fun BudgetScreen(
             itemsIndexed(items = state.summary.lines, key = { _, it -> it.category.raw }) { index, line ->
                 BudgetCard(
                     line = line,
+                    onceOffMonth = if (line.category in state.onceOff) {
+                        state.month.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
+                    } else {
+                        null
+                    },
                     onClick = { onEditBudget(line.category) },
                     // Each bar starts a beat after the one above, so they
                     // fill down the screen rather than all at once.
@@ -306,6 +312,8 @@ private fun BudgetRing(
 private fun BudgetCard(
     line: BudgetLine,
     onClick: () -> Unit,
+    /** The month's name when this budget is for that month only. */
+    onceOffMonth: String? = null,
     modifier: Modifier = Modifier,
     fillDelayMillis: Int = 0,
 ) {
@@ -319,13 +327,14 @@ private fun BudgetCard(
         line.isOver -> ZakaColors.overBar
         else -> line.category.color
     }
+    val tag = onceOffMonth?.let { stringResource(R.string.budget_once_tag, it) }
     val spoken = stringResource(
         R.string.budget_row_description,
         line.category.label,
         Money.string(line.spent),
         Money.string(line.budget),
         note,
-    )
+    ) + (tag?.let { ", $it" } ?: "")
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val ink = MaterialTheme.colorScheme.onSurface
 
@@ -358,6 +367,21 @@ private fun BudgetCard(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                     )
+                    if (tag != null) {
+                        Text(
+                            text = tag,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                    RoundedCornerShape(8.dp),
+                                )
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        )
+                    }
                 }
                 Text(
                     text = buildAnnotatedString {
