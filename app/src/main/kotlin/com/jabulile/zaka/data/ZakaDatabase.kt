@@ -16,8 +16,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * is a committed schema for Room to validate it against.
  */
 @Database(
-    entities = [ExpenseEntity::class, LoyaltyCardEntity::class, BudgetEntity::class],
-    version = 3,
+    entities = [ExpenseEntity::class, LoyaltyCardEntity::class, BudgetEntity::class, CustomCategoryEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class ZakaDatabase : RoomDatabase() {
@@ -26,6 +26,8 @@ abstract class ZakaDatabase : RoomDatabase() {
     abstract fun cards(): LoyaltyCardDao
 
     abstract fun budgets(): BudgetDao
+
+    abstract fun customCategories(): CustomCategoryDao
 
     companion object {
         private const val FILE_NAME = "zaka.db"
@@ -43,7 +45,7 @@ abstract class ZakaDatabase : RoomDatabase() {
                 context.applicationContext,
                 ZakaDatabase::class.java,
                 FILE_NAME,
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
 
         /**
          * Budgets arrive. Nothing already stored is touched: this adds a
@@ -82,6 +84,22 @@ abstract class ZakaDatabase : RoomDatabase() {
                 )
                 connection.execSQL("DROP TABLE `budgets`")
                 connection.execSQL("ALTER TABLE `budgets_new` RENAME TO `budgets`")
+            }
+        }
+
+        /**
+         * Custom categories arrive: a table of their names. Nothing stored is
+         * read or changed, and a category picked for an expense lives in that
+         * expense's own row, so this only adds the list to offer.
+         */
+        internal val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(connection: SupportSQLiteDatabase) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `custom_categories` (" +
+                        "`name` TEXT NOT NULL, " +
+                        "`addedAtEpochMillis` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`name`))",
+                )
             }
         }
     }

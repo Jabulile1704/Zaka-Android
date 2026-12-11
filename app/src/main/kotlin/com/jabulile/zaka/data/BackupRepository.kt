@@ -1,6 +1,7 @@
 package com.jabulile.zaka.data
 
 import androidx.room.withTransaction
+import com.jabulile.zaka.core.ExpenseCategory
 
 /**
  * Takes a snapshot of everything, and puts one back.
@@ -18,6 +19,7 @@ class BackupRepository(
         expenses = database.expenses().all(),
         cards = database.cards().all(),
         budgets = database.budgets().all(),
+        customCategories = database.customCategories().all(),
         monthlyIncome = preferences.monthlyIncome,
     )
 
@@ -27,9 +29,16 @@ class BackupRepository(
             database.expenses().deleteAll()
             database.cards().deleteAll()
             database.budgets().deleteAll()
+            database.customCategories().deleteAll()
             database.expenses().insertAll(snapshot.expenses)
             database.cards().insertAll(snapshot.cards)
             database.budgets().insertAll(snapshot.budgets)
+            // Every custom category any restored row uses is offered again,
+            // even from a backup that has no list of them.
+            val used = (snapshot.expenses.map { it.categoryRaw } + snapshot.budgets.map { it.category })
+                .mapNotNull { ExpenseCategory.customOrNull(it)?.label }
+                .map { CustomCategoryEntity(it, 0L) }
+            database.customCategories().insertAll(snapshot.customCategories + used)
         }
         preferences.monthlyIncome = snapshot.monthlyIncome
     }

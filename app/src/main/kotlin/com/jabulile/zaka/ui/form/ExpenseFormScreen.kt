@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import com.jabulile.zaka.R
 import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.core.Money
+import com.jabulile.zaka.ui.components.LocalCustomCategories
 import com.jabulile.zaka.ui.components.ZakaType
 import com.jabulile.zaka.ui.theme.TabularFigures
 import com.jabulile.zaka.ui.theme.color
@@ -419,7 +420,7 @@ internal fun friendlyDate(date: LocalDate): String {
 internal fun GroupedCategoryChips(
     selected: ExpenseCategory?,
     onChoose: (ExpenseCategory) -> Unit,
-    categories: Collection<ExpenseCategory> = ExpenseCategory.entries,
+    categories: Collection<ExpenseCategory> = LocalCustomCategories.current.all,
 ) = CategoryGrid(selected = selected, onChoose = onChoose, categories = categories)
 
 /** How the add-expense sheet groups the categories. Every category is in one. */

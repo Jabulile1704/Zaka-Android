@@ -5,6 +5,9 @@ import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import com.jabulile.zaka.ui.components.LocalCustomCategories
+import com.jabulile.zaka.ui.components.CustomCategories
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -133,16 +136,31 @@ class MainActivity : FragmentActivity() {
 
                     locked -> LockScreen(onUnlock = ::unlock)
 
-                    else -> ZakaApp(
-                        expenses = zaka.expenses,
-                        cards = zaka.cards,
-                        budgets = zaka.budgets,
-                        preferences = zaka.preferences,
-                        backups = zaka.backups,
-                        lock = lockControls,
-                        openTab = requested,
-                        onTabOpened = { requested = null },
-                    )
+                    else -> {
+                        val custom by zaka.customCategories.observeAll()
+                            .collectAsStateWithLifecycle(initialValue = emptyList())
+                        val repository = zaka.customCategories
+                        val categories = remember(custom) {
+                            CustomCategories(
+                                list = custom,
+                                add = repository::add,
+                                expensesUsing = repository::expensesUsing,
+                                delete = repository::delete,
+                            )
+                        }
+                        CompositionLocalProvider(LocalCustomCategories provides categories) {
+                            ZakaApp(
+                                expenses = zaka.expenses,
+                                cards = zaka.cards,
+                                budgets = zaka.budgets,
+                                preferences = zaka.preferences,
+                                backups = zaka.backups,
+                                lock = lockControls,
+                                openTab = requested,
+                                onTabOpened = { requested = null },
+                            )
+                        }
+                    }
                 }
             }
         }

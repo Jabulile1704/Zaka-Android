@@ -62,4 +62,19 @@ class ExpenseCategoryTest {
             )
         }
     }
+
+    @Test
+    fun `a custom category is stored as its name and read back as itself`() {
+        val petrol = ExpenseCategory.custom("  Petrol  ")
+        assertEquals("custom:Petrol", petrol.raw)
+        assertEquals("Petrol", petrol.label)
+        assertEquals(petrol, ExpenseCategory.stored("custom:Petrol"))
+        assertEquals(true, petrol.isCustom)
+        assertEquals(false, ExpenseCategory.GROCERIES.isCustom)
+    }
+
+    @Test
+    fun `an empty custom name falls back to Others`() {
+        assertEquals(ExpenseCategory.OTHERS, ExpenseCategory.stored("custom:   "))
+    }
 }

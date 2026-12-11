@@ -65,6 +65,25 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jabulile.zaka.R
+import kotlinx.coroutines.launch
+import com.jabulile.zaka.ui.components.LocalCustomCategories
+import com.jabulile.zaka.ui.components.CustomCategories
+import com.jabulile.zaka.data.CustomCategoryRepository
+import com.jabulile.zaka.data.CategoryNameProblem
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.ui.theme.Inter
 
@@ -167,7 +186,9 @@ internal fun CategoryGrid(
     Column(modifier = modifier.fillMaxWidth()) {
         Overline(stringResource(R.string.form_category))
         TileGrid(shown, selected, onChoose, labelSize = 11.5.sp)
-        if (available.size > shown.size) {
+        // Always there, even when every category already fits: the full
+        // page is also where a new category of your own is made.
+        run {
             Text(
                 text = stringResource(R.string.form_show_all_categories, available.size),
                 color = colors.muted,
@@ -193,6 +214,10 @@ internal fun CategoryGrid(
                 if (chosen != null) onChoose(chosen)
                 showingAll = false
             },
+            // The form's own choice was deleted: its expenses went to
+            // Others, so the form goes there too rather than save to a
+            // category that no longer exists.
+            onDeleted = { if (it == selected) onChoose(ExpenseCategory.OTHERS) },
         )
     }
 }
@@ -219,21 +244,35 @@ private fun TileGrid(
     selected: ExpenseCategory?,
     onChoose: (ExpenseCategory) -> Unit,
     labelSize: TextUnit,
+    onLongPress: ((ExpenseCategory) -> Unit)? = null,
+    onNew: (() -> Unit)? = null,
 ) {
+    // The "New" tile, when there is one, takes the place after the last
+    // category, so it reads as one more in the group.
+    val cells: List<ExpenseCategory?> = items + if (onNew != null) listOf(null) else emptyList()
     Column(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items.chunked(COLUMNS).forEach { row ->
+        cells.chunked(COLUMNS).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { category ->
-                    CategoryTile(
-                        category = category,
-                        chosen = category == selected,
-                        onClick = { onChoose(category) },
-                        labelSize = labelSize,
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (category == null) {
+                        NewTile(onClick = { onNew?.invoke() }, labelSize = labelSize, modifier = Modifier.weight(1f))
+                    } else {
+                        CategoryTile(
+                            category = category,
+                            chosen = category == selected,
+                            onClick = { onChoose(category) },
+                            labelSize = labelSize,
+                            onLongClick = if (onLongPress != null && category.isCustom) {
+                                { onLongPress(category) }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
                 repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -249,6 +288,7 @@ private fun CategoryTile(
     onClick: () -> Unit,
     labelSize: TextUnit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val colors = gridColors
     val shape = RoundedCornerShape(14.dp)
@@ -259,7 +299,15 @@ private fun CategoryTile(
             .clip(shape)
             .background(if (chosen) colors.chosenFill else colors.tile)
             .border(if (chosen) 1.5.dp else 1.dp, if (chosen) colors.brass else colors.tileLine, shape)
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+            .then(
+                if (onLongClick != null) {
+                    Modifier
+                        .semantics { selected = chosen }
+                        .combinedClickable(role = Role.RadioButton, onClick = onClick, onLongClick = onLongClick)
+                } else {
+                    Modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+                },
+            )
             .padding(top = 12.dp, bottom = 10.dp, start = 2.dp, end = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -278,7 +326,33 @@ private fun CategoryTile(
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Visible,
+            overflow = if (category.isCustom) TextOverflow.Ellipsis else TextOverflow.Visible,
+        )
+    }
+}
+
+/** A tile like the others, with a plus: makes a category of your own. */
+@Composable
+private fun NewTile(onClick: () -> Unit, labelSize: TextUnit, modifier: Modifier = Modifier) {
+    val colors = gridColors
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .border(1.dp, colors.muted.copy(alpha = 0.45f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(top = 12.dp, bottom = 10.dp, start = 2.dp, end = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(CategoryLineIcons.Plus, contentDescription = null, tint = colors.brass, modifier = Modifier.size(22.dp))
+        Text(
+            text = stringResource(R.string.category_new),
+            color = colors.brass,
+            fontSize = labelSize,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
     }
 }
@@ -292,9 +366,13 @@ private fun AllCategories(
     selected: ExpenseCategory?,
     available: Set<ExpenseCategory>,
     onDone: (ExpenseCategory?) -> Unit,
+    onDeleted: (ExpenseCategory) -> Unit,
 ) {
     var picked by rememberSaveable { mutableStateOf(selected) }
     var query by rememberSaveable { mutableStateOf("") }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<ExpenseCategory?>(null) }
+    val custom = LocalCustomCategories.current
     Dialog(
         onDismissRequest = { onDone(null) },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -339,6 +417,27 @@ private fun AllCategories(
                         Overline(stringResource(group.title))
                         TileGrid(items, picked, { picked = it }, labelSize = 11.sp)
                     }
+                    // Your own, after the eighteen, with the tile that makes another.
+                    val yours = available.filter {
+                        it.isCustom && it.label.contains(query.trim(), ignoreCase = true)
+                    }
+                    Overline(stringResource(R.string.form_group_yours))
+                    TileGrid(
+                        items = yours,
+                        selected = picked,
+                        onChoose = { picked = it },
+                        labelSize = 11.sp,
+                        onLongPress = { deleting = it },
+                        onNew = { naming = true },
+                    )
+                    if (yours.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.category_delete_hint),
+                            color = colors.muted,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(start = 2.dp, top = 8.dp),
+                        )
+                    }
                 }
                 val choice = picked
                 Box(
@@ -361,6 +460,28 @@ private fun AllCategories(
                     )
                 }
             }
+        }
+        if (naming) {
+            NewCategoryDialog(
+                add = custom.add,
+                onAdded = {
+                    picked = it
+                    naming = false
+                },
+                onDismiss = { naming = false },
+            )
+        }
+        deleting?.let { category ->
+            DeleteCategoryDialog(
+                category = category,
+                custom = custom,
+                onDeleted = {
+                    if (picked == category) picked = null
+                    onDeleted(category)
+                    deleting = null
+                },
+                onDismiss = { deleting = null },
+            )
         }
     }
 }
@@ -462,7 +583,11 @@ internal object CategoryLineIcons {
 
     private val cache = paths.mapValues { (_, d) -> line(1.7f, d) }
 
-    fun of(category: ExpenseCategory): ImageVector = cache.getValue(category)
+    private val custom = line(1.7f, "M3 12V4h8l10 10-8 8zM7.5 7.5h.01")
+
+    fun of(category: ExpenseCategory): ImageVector = cache[category] ?: custom
+
+    val Plus = line(1.9f, "M12 5v14M5 12h14")
 
     val Back = line(2.2f, "M15 5l-7 7 7 7")
     val Search = line(2f, "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0M20 20l-4-4")
@@ -477,4 +602,95 @@ internal object CategoryLineIcons {
                 strokeLineJoin = StrokeJoin.Round,
             )
             .build()
+}
+
+/** Asks for a name, says when it is empty or taken, and adds it. */
+@Composable
+private fun NewCategoryDialog(
+    add: suspend (String) -> CustomCategoryRepository.Result,
+    onAdded: (ExpenseCategory) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var problem by remember { mutableStateOf<CategoryNameProblem?>(null) }
+    val scope = rememberCoroutineScope()
+    val submit = {
+        scope.launch {
+            when (val result = add(name)) {
+                is CustomCategoryRepository.Result.Added -> onAdded(result.category)
+                is CustomCategoryRepository.Result.Refused -> problem = result.problem
+            }
+        }
+        Unit
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.category_new_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it.take(ExpenseCategory.MAX_NAME)
+                    problem = null
+                },
+                placeholder = { Text(stringResource(R.string.category_new_hint)) },
+                singleLine = true,
+                isError = problem != null,
+                supportingText = problem?.let {
+                    {
+                        Text(
+                            stringResource(
+                                if (it == CategoryNameProblem.TAKEN) R.string.category_name_taken else R.string.category_name_empty,
+                            ),
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+            )
+        },
+        confirmButton = { TextButton(onClick = submit) { Text(stringResource(R.string.category_new_add)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.form_cancel)) } },
+    )
+}
+
+/** Says how many expenses will move to Others before deleting. */
+@Composable
+private fun DeleteCategoryDialog(
+    category: ExpenseCategory,
+    custom: CustomCategories,
+    onDeleted: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var using by remember(category) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(category) { using = custom.expensesUsing(category) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.category_delete_title, category.label)) },
+        text = {
+            val count = using
+            if (count != null) {
+                Text(
+                    if (count == 0) {
+                        stringResource(R.string.category_delete_none)
+                    } else {
+                        pluralStringResource(R.plurals.category_delete_moves, count, count)
+                    },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = using != null,
+                onClick = {
+                    scope.launch {
+                        custom.delete(category)
+                        onDeleted()
+                    }
+                },
+            ) { Text(stringResource(R.string.category_delete), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.form_cancel)) } },
+    )
 }

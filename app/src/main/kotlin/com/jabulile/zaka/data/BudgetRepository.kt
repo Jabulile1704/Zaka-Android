@@ -12,7 +12,8 @@ data class MonthBudget(val amount: Double, val onceOff: Boolean)
  * The budgets, as categories rather than as rows of text.
  *
  * A stored category that no longer exists is dropped rather than folded into
- * Others, which is what [ExpenseCategory.stored] would do. Two retired
+ * Others, which is what [ExpenseCategory.stored] would do. A custom
+ * category is read as itself. Two retired
  * categories both mapping to Others would otherwise collide into one budget
  * and silently halve it.
  */
@@ -25,7 +26,8 @@ class BudgetRepository(private val dao: BudgetDao) {
         dao.observeFor(month.key()).map { rows ->
             rows
                 .mapNotNull { row ->
-                    ExpenseCategory.entries.firstOrNull { it.raw == row.category }?.let { it to row }
+                    (ExpenseCategory.entries.firstOrNull { it.raw == row.category } ?: ExpenseCategory.customOrNull(row.category))
+                        ?.let { it to row }
                 }
                 .groupBy({ it.first }, { it.second })
                 .mapValues { (_, rows) ->
