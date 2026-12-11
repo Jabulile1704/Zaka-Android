@@ -12,7 +12,7 @@ data class CsvFile(
 )
 
 /**
- * Expenses and cards as CSV.
+ * Expenses as CSV.
  *
  * Byte-for-byte the same shape as the iOS export for the same data, so the two
  * can be compared or concatenated: the same columns, the same quoting, the
@@ -26,9 +26,6 @@ data class CsvFile(
  */
 object CsvExport {
     const val EXPENSE_HEADER: String = "Date,Category,Note,Amount"
-
-    /** Cards are not in the iOS export at all; these columns are new here. */
-    const val CARD_HEADER: String = "Shop,Number,Type,Added"
 
     fun expenses(
         expenses: List<Expense>,
@@ -49,28 +46,6 @@ object CsvExport {
         return CsvFile(
             name = "Zaka-expenses-${on.format(FILE_DATE)}.csv",
             text = document(EXPENSE_HEADER, rows),
-        )
-    }
-
-    fun cards(
-        cards: List<LoyaltyCard>,
-        zone: ZoneId = ZoneId.systemDefault(),
-        on: LocalDate = LocalDate.now(zone),
-    ): CsvFile {
-        val stamp = stamps(zone)
-        val rows = cards
-            .sortedBy { it.addedAt }
-            .map { card ->
-                listOf(
-                    quoted(card.name),
-                    quoted(card.number),
-                    quoted(card.symbology.label),
-                    quoted(stamp.format(card.addedAt)),
-                ).joinToString(",")
-            }
-        return CsvFile(
-            name = "Zaka-cards-${on.format(FILE_DATE)}.csv",
-            text = document(CARD_HEADER, rows),
         )
     }
 
