@@ -49,6 +49,17 @@ class CustomCategoryTest {
     }
 
     @Test
+    fun `the icon picked is the icon drawn, and a backup keeps it`() = runTest {
+        custom.add("Petrol", icon = "fuel")
+        custom.observeAll().first()
+        assertEquals("fuel", ExpenseCategory.stored("custom:Petrol").iconName)
+        assertEquals("tag", ExpenseCategory.GROCERIES.let { ExpenseCategory.custom("Unknown").iconName })
+
+        val snapshot = BackupSnapshot(emptyList(), emptyList(), emptyList(), 0.0, database.customCategories().all())
+        assertEquals("fuel", ZakaBackup.decode(ZakaBackup.encode(snapshot, 0L)).customCategories.single().icon)
+    }
+
+    @Test
     fun `a name already taken, built in or your own, is refused whatever its case`() = runTest {
         custom.add("Petrol")
         assertEquals(CategoryNameProblem.TAKEN, custom.problemWith("petrol"))
@@ -121,10 +132,12 @@ class CustomCategoryTest {
             .build()
         FrameworkSQLiteOpenHelperFactory().create(config).writableDatabase.use { db ->
             ZakaDatabase.MIGRATION_3_4.migrate(db)
-            db.execSQL("INSERT INTO custom_categories VALUES ('Petrol', 1)")
-            db.query("SELECT COUNT(*) FROM custom_categories").use {
+            ZakaDatabase.MIGRATION_4_5.migrate(db)
+            db.execSQL("INSERT INTO custom_categories (name, addedAtEpochMillis) VALUES ('Petrol', 1)")
+            db.query("SELECT COUNT(*), icon FROM custom_categories").use {
                 it.moveToFirst()
                 assertEquals(1, it.getInt(0))
+                assertEquals("a category with no icon chosen gets the tag", "tag", it.getString(1))
             }
             db.query("SELECT note FROM kept").use {
                 it.moveToFirst()

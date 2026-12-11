@@ -12,9 +12,16 @@ package com.jabulile.zaka.core
 class ExpenseCategory private constructor(
     val raw: String,
     val label: String,
-    val iconName: String,
+    private val builtInIcon: String,
     val colorHex: String,
 ) : java.io.Serializable {
+    /**
+     * Which icon to draw. A built-in category's never changes; a custom one
+     * shows whichever the person picked for it, looked up by name.
+     */
+    val iconName: String
+        get() = if (isCustom) customIcons[raw] ?: CUSTOM_ICON else builtInIcon
+
     /** True for a category the person made, false for the eighteen built in. */
     val isCustom: Boolean get() = raw.startsWith(CUSTOM_PREFIX)
 
@@ -69,8 +76,16 @@ class ExpenseCategory private constructor(
          */
         const val CUSTOM_PREFIX: String = "custom:"
 
-        /** The plain look every custom category shares. */
-        const val CUSTOM_ICON: String = "label"
+        /** The icon a custom category has until the person picks one. */
+        const val CUSTOM_ICON: String = "tag"
+
+        /**
+         * The icon each custom category was given, by stored value. Kept up
+         * to date from the database by the app, so any expense row read from
+         * anywhere draws the icon the person chose.
+         */
+        @Volatile
+        var customIcons: Map<String, String> = emptyMap()
         const val CUSTOM_COLOR: String = "8A7A5C"
 
         /** The longest name a custom category may have. */

@@ -197,6 +197,7 @@
     <string name="category_new_title">New category</string>
     <string name="category_new_hint">For example Petrol, Kids or Church</string>
     <string name="category_new_add">Add</string>
+    <string name="category_icon">Icon</string>
     <string name="category_name_taken">There is already a category called that.</string>
     <string name="category_name_empty">Give it a name.</string>
     <string name="category_delete_title">Delete %1$s?</string>

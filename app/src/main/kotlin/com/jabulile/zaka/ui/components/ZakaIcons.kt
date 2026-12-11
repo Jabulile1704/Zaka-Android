@@ -1,7 +1,6 @@
 package com.jabulile.zaka.ui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Bolt
@@ -81,6 +80,6 @@ object ZakaIcons {
         ExpenseCategory.PERSONAL_CARE -> Icons.Filled.Spa
         ExpenseCategory.OTHERS -> Icons.Filled.GridView
         // A category the person named themselves.
-        else -> Icons.AutoMirrored.Filled.Label
+        else -> com.jabulile.zaka.ui.form.CategoryLineIcons.of(category)
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -583,9 +584,46 @@ internal object CategoryLineIcons {
 
     private val cache = paths.mapValues { (_, d) -> line(1.7f, d) }
 
-    private val custom = line(1.7f, "M3 12V4h8l10 10-8 8zM7.5 7.5h.01")
+    /**
+     * The icons a person can give a category of their own, by the key that
+     * is stored with it. Drawn like the built-in ones, so a custom tile sits
+     * among them without standing out.
+     */
+    private val customPaths: List<Pair<String, String>> = listOf(
+        "tag" to "M3 12V4h8l10 10-8 8zM7.5 7.5h.01",
+        "fuel" to "M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M5 10h9M14 8l3 2v7a1.5 1.5 0 0 0 3 0V9l-3-3",
+        "kids" to "M12 21a9 9 0 1 0 0-18a9 9 0 1 0 0 18M9 10h.01M15 10h.01M9 14.5c1.5 1.5 4.5 1.5 6 0",
+        "family" to "M9 11a3 3 0 1 0 0-6a3 3 0 1 0 0 6M3 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 14a5 5 0 0 1 5 6",
+        "church" to "M12 2v4M10 4h4M6 21V11l6-5 6 5v10zM10 21v-5h4v5",
+        "pet" to "M12 20c-3 0-5-1.5-5-3.5S9 12 12 12s5 2.5 5 4.5S15 20 12 20M6 11a1.5 1.5 0 1 0 0-3a1.5 1.5 0 1 0 0 3M18 11a1.5 1.5 0 1 0 0-3a1.5 1.5 0 1 0 0 3M9.5 7a1.5 1.5 0 1 0 0-3a1.5 1.5 0 1 0 0 3M14.5 7a1.5 1.5 0 1 0 0-3a1.5 1.5 0 1 0 0 3",
+        "coffee" to "M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3",
+        "drinks" to "M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v7M8 20h8",
+        "gift" to "M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1.5S9 9 12 9c3 0 6-1 6-1.5S14 5 12 9",
+        "music" to "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
+        "game" to "M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.5H9A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4zM7 11v3M5.5 12.5h3M15 12h.01M18 13h.01",
+        "book" to "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M19 19v2H6",
+        "tools" to "M14 7a4 4 0 0 0 5 5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-2-2z",
+        "savings" to "M5 11a7 6 0 0 1 13-2h2v4h-2a7 6 0 0 1-3 4v3h-3v-2h-2v2H7v-3a6 6 0 0 1-2-6zM15 10h.01",
+        "bank" to "M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18",
+        "beauty" to "M6 9a3 3 0 1 0 0-6a3 3 0 1 0 0 6M6 21a3 3 0 1 0 0-6a3 3 0 1 0 0 6M8.5 7.5L20 18M8.5 16.5L20 6",
+        "clothes" to "M8 3l4 2 4-2 5 4-3 3-2-1v12H8V9l-2 1-3-3z",
+        "bus" to "M5 4h14v13H5zM5 11h14M7 20v-3M17 20v-3M8 14h.01M16 14h.01",
+        "medicine" to "M10.5 20.5a5 5 0 0 1-7-7l7-7a5 5 0 0 1 7 7zM7 10l7 7",
+        "sport" to "M12 21a9 9 0 1 0 0-18a9 9 0 1 0 0 18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+        "star" to "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+        "plant" to "M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 8-8 7zM12 14c0-3-2-5-6-5 0 4 2 6 6 5",
+        "camera" to "M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7",
+        "laptop" to "M5 5h14v10H5zM2 19h20",
+    )
 
-    fun of(category: ExpenseCategory): ImageVector = cache[category] ?: custom
+    /** Every icon a custom category can have, in the order the picker shows them. */
+    val customKeys: List<String> = customPaths.map { it.first }
+
+    private val customCache: Map<String, ImageVector> = customPaths.associate { (key, d) -> key to line(1.7f, d) }
+
+    fun custom(key: String): ImageVector = customCache[key] ?: customCache.getValue(ExpenseCategory.CUSTOM_ICON)
+
+    fun of(category: ExpenseCategory): ImageVector = cache[category] ?: custom(category.iconName)
 
     val Plus = line(1.9f, "M12 5v14M5 12h14")
 
@@ -607,16 +645,17 @@ internal object CategoryLineIcons {
 /** Asks for a name, says when it is empty or taken, and adds it. */
 @Composable
 private fun NewCategoryDialog(
-    add: suspend (String) -> CustomCategoryRepository.Result,
+    add: suspend (String, String) -> CustomCategoryRepository.Result,
     onAdded: (ExpenseCategory) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
+    var icon by rememberSaveable { mutableStateOf(ExpenseCategory.CUSTOM_ICON) }
     var problem by remember { mutableStateOf<CategoryNameProblem?>(null) }
     val scope = rememberCoroutineScope()
     val submit = {
         scope.launch {
-            when (val result = add(name)) {
+            when (val result = add(name, icon)) {
                 is CustomCategoryRepository.Result.Added -> onAdded(result.category)
                 is CustomCategoryRepository.Result.Refused -> problem = result.problem
             }
@@ -627,27 +666,30 @@ private fun NewCategoryDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.category_new_title)) },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it.take(ExpenseCategory.MAX_NAME)
-                    problem = null
-                },
-                placeholder = { Text(stringResource(R.string.category_new_hint)) },
-                singleLine = true,
-                isError = problem != null,
-                supportingText = problem?.let {
-                    {
-                        Text(
-                            stringResource(
-                                if (it == CategoryNameProblem.TAKEN) R.string.category_name_taken else R.string.category_name_empty,
-                            ),
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it.take(ExpenseCategory.MAX_NAME)
+                        problem = null
+                    },
+                    placeholder = { Text(stringResource(R.string.category_new_hint)) },
+                    singleLine = true,
+                    isError = problem != null,
+                    supportingText = problem?.let {
+                        {
+                            Text(
+                                stringResource(
+                                    if (it == CategoryNameProblem.TAKEN) R.string.category_name_taken else R.string.category_name_empty,
+                                ),
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                )
+                IconPicker(selected = icon, onPick = { icon = it })
+            }
         },
         confirmButton = { TextButton(onClick = submit) { Text(stringResource(R.string.category_new_add)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.form_cancel)) } },
@@ -694,3 +736,51 @@ private fun DeleteCategoryDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.form_cancel)) } },
     )
 }
+
+/** Six to a row, the chosen one ringed in brass. */
+@Composable
+private fun IconPicker(selected: String, onPick: (String) -> Unit) {
+    val colors = gridColors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.category_icon).uppercase(),
+            color = colors.muted,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+        )
+        Column(
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CategoryLineIcons.customKeys.chunked(ICONS_PER_ROW).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { key ->
+                        val chosen = key == selected
+                        val shape = RoundedCornerShape(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .clip(shape)
+                                .background(if (chosen) colors.chosenFill else Color.Transparent)
+                                .border(if (chosen) 1.5.dp else 1.dp, if (chosen) colors.brass else colors.muted.copy(alpha = 0.25f), shape)
+                                .selectable(selected = chosen, role = Role.RadioButton, onClick = { onPick(key) })
+                                .semantics { contentDescription = key },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = CategoryLineIcons.custom(key),
+                                contentDescription = null,
+                                tint = if (chosen) colors.brass else colors.muted,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val ICONS_PER_ROW = 6

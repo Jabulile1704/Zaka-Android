@@ -20,7 +20,11 @@ class CustomCategoryRepository(
     private val dao get() = database.customCategories()
 
     fun observeAll(): Flow<List<ExpenseCategory>> =
-        dao.observeAll().map { rows -> rows.map { ExpenseCategory.custom(it.name) } }
+        dao.observeAll().map { rows ->
+            // Kept in step so every row read anywhere draws the chosen icon.
+            ExpenseCategory.customIcons = rows.associate { ExpenseCategory.custom(it.name).raw to it.icon }
+            rows.map { ExpenseCategory.custom(it.name) }
+        }
 
     /** What is wrong with [name] as a new category, or null when it is fine. */
     suspend fun problemWith(name: String): CategoryNameProblem? {
@@ -31,10 +35,12 @@ class CustomCategoryRepository(
     }
 
     /** Adds [name], or returns why it cannot be added. */
-    suspend fun add(name: String): Result {
+    suspend fun add(name: String, icon: String = ExpenseCategory.CUSTOM_ICON): Result {
         problemWith(name)?.let { return Result.Refused(it) }
         val category = ExpenseCategory.custom(name)
-        dao.insert(CustomCategoryEntity(category.label, clock.millis()))
+        // Known before the list comes back, so the new tile has its icon at once.
+        ExpenseCategory.customIcons = ExpenseCategory.customIcons + (category.raw to icon)
+        dao.insert(CustomCategoryEntity(category.label, clock.millis(), icon))
         return Result.Added(category)
     }
 

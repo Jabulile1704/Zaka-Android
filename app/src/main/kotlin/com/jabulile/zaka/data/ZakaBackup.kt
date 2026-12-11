@@ -82,7 +82,7 @@ object ZakaBackup {
                 "customCategories",
                 JSONArray(
                     snapshot.customCategories.map {
-                        JSONObject().put("name", it.name).put("addedAt", it.addedAtEpochMillis)
+                        JSONObject().put("name", it.name).put("addedAt", it.addedAtEpochMillis).put("icon", it.icon)
                     },
                 ),
             )
@@ -136,7 +136,11 @@ object ZakaBackup {
                 // Absent in backups from before custom categories.
                 customCategories = (root.optJSONArray("customCategories") ?: JSONArray()).objects().mapNotNull {
                     val name = ExpenseCategory.clean(it.optString("name", ""))
-                    if (name.isEmpty()) null else CustomCategoryEntity(name, it.optLong("addedAt", 0L))
+                    if (name.isEmpty()) {
+                        null
+                    } else {
+                        CustomCategoryEntity(name, it.optLong("addedAt", 0L), it.optString("icon", ExpenseCategory.CUSTOM_ICON))
+                    }
                 },
             )
         } catch (e: JSONException) {

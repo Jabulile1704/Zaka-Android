@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [ExpenseEntity::class, LoyaltyCardEntity::class, BudgetEntity::class, CustomCategoryEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class ZakaDatabase : RoomDatabase() {
@@ -45,7 +45,7 @@ abstract class ZakaDatabase : RoomDatabase() {
                 context.applicationContext,
                 ZakaDatabase::class.java,
                 FILE_NAME,
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
 
         /**
          * Budgets arrive. Nothing already stored is touched: this adds a
@@ -100,6 +100,13 @@ abstract class ZakaDatabase : RoomDatabase() {
                         "`addedAtEpochMillis` INTEGER NOT NULL, " +
                         "PRIMARY KEY(`name`))",
                 )
+            }
+        }
+
+        /** Each custom category gets the icon the person picked. */
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(connection: SupportSQLiteDatabase) {
+                connection.execSQL("ALTER TABLE `custom_categories` ADD COLUMN `icon` TEXT NOT NULL DEFAULT 'tag'")
             }
         }
     }

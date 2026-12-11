@@ -14,7 +14,7 @@ import com.jabulile.zaka.data.CustomCategoryRepository
 @Immutable
 data class CustomCategories(
     val list: List<ExpenseCategory> = emptyList(),
-    val add: suspend (String) -> CustomCategoryRepository.Result = {
+    val add: suspend (String, String) -> CustomCategoryRepository.Result = { _, _ ->
         CustomCategoryRepository.Result.Refused(com.jabulile.zaka.data.CategoryNameProblem.EMPTY)
     },
     val expensesUsing: suspend (ExpenseCategory) -> Int = { 0 },
