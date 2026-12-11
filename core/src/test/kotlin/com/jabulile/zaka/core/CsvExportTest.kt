@@ -113,50 +113,6 @@ class CsvExportTest {
             "Zaka-expenses-2026-11-25.csv",
             CsvExport.expenses(emptyList(), zone, today).name,
         )
-        assertEquals(
-            "Zaka-cards-2026-11-25.csv",
-            CsvExport.cards(emptyList(), zone, today).name,
-        )
-    }
-
-    @Test
-    fun `cards export their shop, number, type and when they were added`() {
-        val csv = CsvExport.cards(
-            listOf(
-                LoyaltyCard(
-                    name = "Dis-Chem",
-                    number = "6001087001618",
-                    symbology = BarcodeSymbology.EAN13,
-                    addedAt = Instant.parse("2026-11-01T06:00:00Z"),
-                ),
-            ),
-            zone,
-            today,
-        )
-
-        val lines = csv.text.trimEnd('\n').split("\n")
-        assertEquals("Shop,Number,Type,Added", lines[0])
-        assertEquals(
-            "\"Dis-Chem\",\"6001087001618\",\"EAN-13\",\"2026-11-01 08:00\"",
-            lines[1],
-        )
-    }
-
-    @Test
-    fun `a card number keeps its leading zeros`() {
-        val csv = CsvExport.cards(
-            listOf(
-                LoyaltyCard(
-                    name = "Shop",
-                    number = "0001234",
-                    symbology = BarcodeSymbology.CODE128,
-                    addedAt = Instant.EPOCH,
-                ),
-            ),
-            zone,
-            today,
-        )
-        assertTrue("quoted, so a spreadsheet keeps it as text", csv.text.contains("\"0001234\""))
     }
 
     @Test

@@ -76,7 +76,6 @@ fun CardsScreen(
     onDelete: (Long) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
-    onExport: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -107,7 +106,6 @@ fun CardsScreen(
                     onDelete = onDelete,
                 )
                 BrightnessNote()
-                ExportCardsRow(onExport = onExport)
             }
         }
     }
@@ -305,30 +303,6 @@ private fun BrightnessNote(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@Composable
-private fun ExportCardsRow(onExport: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onExport)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = ZakaIcons.Export,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringResource(R.string.export_cards),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
     }
 }
 

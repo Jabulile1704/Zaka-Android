@@ -213,11 +213,6 @@ fun ZakaApp(
         chooserTitle = chooserTitle,
         onShared = expensesViewModel::exportShared,
     )
-    ShareCsvWhenRequested(
-        file = cardsState.export,
-        chooserTitle = chooserTitle,
-        onShared = cardsViewModel::exportShared,
-    )
 
     // The expense sheet is drawn over the tabs rather than instead of them,
     // so the list stays where it was, dimmed, behind the glass — which is
@@ -300,7 +295,6 @@ fun ZakaApp(
                     onDelete = cardsViewModel::delete,
                     onAdd = { addingCard = true },
                     modifier = content,
-                    onExport = cardsViewModel::export,
                 )
             }
                 }
