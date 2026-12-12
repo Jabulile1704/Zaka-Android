@@ -7,6 +7,7 @@ import androidx.core.graphics.drawable.IconCompat
 import com.jabulile.zaka.data.AppLock
 import com.jabulile.zaka.data.BackupRepository
 import com.jabulile.zaka.data.BudgetRepository
+import com.jabulile.zaka.data.CustomCategoryRepository
 import com.jabulile.zaka.data.ExpenseRepository
 import com.jabulile.zaka.data.LoyaltyCardRepository
 import com.jabulile.zaka.data.ZakaDatabase
@@ -53,6 +54,8 @@ class ZakaApplication : Application() {
     val cards: LoyaltyCardRepository by lazy { LoyaltyCardRepository(database.cards()) }
 
     val budgets: BudgetRepository by lazy { BudgetRepository(database.budgets()) }
+
+    val customCategories: CustomCategoryRepository by lazy { CustomCategoryRepository(database) }
 
     val preferences: ZakaPreferences by lazy { ZakaPreferences(this) }
 

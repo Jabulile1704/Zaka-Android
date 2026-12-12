@@ -79,5 +79,7 @@ object ZakaIcons {
         ExpenseCategory.EDUCATION -> Icons.Filled.School
         ExpenseCategory.PERSONAL_CARE -> Icons.Filled.Spa
         ExpenseCategory.OTHERS -> Icons.Filled.GridView
+        // A category the person named themselves.
+        else -> com.jabulile.zaka.ui.form.CategoryLineIcons.of(category)
     }
 }

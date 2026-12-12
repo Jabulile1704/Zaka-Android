@@ -50,6 +50,7 @@ import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.core.Money
 import java.util.Locale
 import com.jabulile.zaka.ui.form.AmountEntry
+import com.jabulile.zaka.ui.components.LocalCustomCategories
 import com.jabulile.zaka.ui.form.GroupedCategoryChips
 import com.jabulile.zaka.ui.theme.ZakaFormSheet
 
@@ -80,7 +81,7 @@ fun BudgetSheet(
             if (current > 0.0) String.format(Locale.ROOT, "%.2f", current).removeSuffix(".00") else "",
         )
     }
-    val choices = if (editing != null) listOf(editing) else ExpenseCategory.entries
+    val choices = if (editing != null) listOf(editing) else LocalCustomCategories.current.all
     var chosen by rememberSaveable { mutableStateOf(editing ?: state.unbudgeted.firstOrNull() ?: choices.firstOrNull()) }
     // A new budget starts as every month, the usual case; editing keeps
     // whichever kind it already is.

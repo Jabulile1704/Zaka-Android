@@ -1,6 +1,7 @@
 package com.jabulile.zaka.data
 
 import com.jabulile.zaka.core.CardTint
+import com.jabulile.zaka.core.ExpenseCategory
 import com.jabulile.zaka.core.Money
 import org.json.JSONArray
 import org.json.JSONException
@@ -12,6 +13,7 @@ data class BackupSnapshot(
     val cards: List<LoyaltyCardEntity>,
     val budgets: List<BudgetEntity>,
     val monthlyIncome: Double,
+    val customCategories: List<CustomCategoryEntity> = emptyList(),
 )
 
 /** A file that is not a Zaka backup, or one written by a newer Zaka. */
@@ -76,6 +78,14 @@ object ZakaBackup {
                     },
                 ),
             )
+            .put(
+                "customCategories",
+                JSONArray(
+                    snapshot.customCategories.map {
+                        JSONObject().put("name", it.name).put("addedAt", it.addedAtEpochMillis).put("icon", it.icon)
+                    },
+                ),
+            )
             .toString(2)
 
     /**
@@ -123,6 +133,15 @@ object ZakaBackup {
                     )
                 },
                 monthlyIncome = if (income.isFinite() && income in 0.0..Money.MAX) income else 0.0,
+                // Absent in backups from before custom categories.
+                customCategories = (root.optJSONArray("customCategories") ?: JSONArray()).objects().mapNotNull {
+                    val name = ExpenseCategory.clean(it.optString("name", ""))
+                    if (name.isEmpty()) {
+                        null
+                    } else {
+                        CustomCategoryEntity(name, it.optLong("addedAt", 0L), it.optString("icon", ExpenseCategory.CUSTOM_ICON))
+                    }
+                },
             )
         } catch (e: JSONException) {
             throw BackupFormatException("Not a Zaka backup", e)

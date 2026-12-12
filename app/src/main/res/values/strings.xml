@@ -192,6 +192,26 @@
     <string name="form_all_categories">All categories</string>
     <string name="form_search_categories">Search %1$d categories</string>
     <string name="form_use_category">Use %1$s</string>
+    <string name="form_group_yours">Your categories</string>
+    <string name="category_new">New</string>
+    <string name="category_new_title">New category</string>
+    <string name="category_new_hint">For example Petrol, Kids or Church</string>
+    <string name="category_name">Name</string>
+    <string name="category_add_named">Add %1$s</string>
+    <string name="icon_theme_home">Home &amp; family</string>
+    <string name="icon_theme_out">Going out</string>
+    <string name="icon_theme_money">Money &amp; work</string>
+    <string name="icon_theme_around">Getting around &amp; care</string>
+    <string name="category_name_taken">There is already a category called that.</string>
+    <string name="category_name_empty">Give it a name.</string>
+    <string name="category_delete_title">Delete %1$s?</string>
+    <string name="category_delete_none">No expenses use it. Any budget for it is removed too.</string>
+    <plurals name="category_delete_moves">
+        <item quantity="one">%1$d expense moves to Others. Any budget for it is removed too.</item>
+        <item quantity="other">%1$d expenses move to Others. Any budget for it is removed too.</item>
+    </plurals>
+    <string name="category_delete">Delete</string>
+    <string name="category_delete_hint">Hold one of your categories to delete it.</string>
     <string name="date_sheet_title">When was this?</string>
     <string name="date_sheet_last">Last %1$s</string>
     <string name="date_sheet_use">Use %1$s</string>
