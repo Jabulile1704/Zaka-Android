@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,6 +65,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jabulile.zaka.R
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.launch
 import com.jabulile.zaka.ui.components.LocalCustomCategories
 import com.jabulile.zaka.ui.components.CustomCategories
@@ -78,7 +79,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.text.KeyboardOptions
@@ -616,8 +616,19 @@ internal object CategoryLineIcons {
         "laptop" to "M5 5h14v10H5zM2 19h20",
     )
 
-    /** Every icon a custom category can have, in the order the picker shows them. */
+    /** Every icon a custom category can have. */
     val customKeys: List<String> = customPaths.map { it.first }
+
+    private val names = mapOf(
+        "tag" to "Tag", "fuel" to "Fuel", "kids" to "Kids", "family" to "Family", "church" to "Church",
+        "pet" to "Pets", "coffee" to "Coffee", "drinks" to "Drinks", "gift" to "Gifts", "music" to "Music",
+        "game" to "Games", "book" to "Books", "tools" to "Repairs", "savings" to "Savings", "bank" to "Bank",
+        "beauty" to "Beauty", "clothes" to "Clothes", "bus" to "Bus", "medicine" to "Medicine",
+        "sport" to "Sport", "star" to "Star", "plant" to "Garden", "camera" to "Photos", "laptop" to "Work",
+    )
+
+    /** What a screen reader says for an icon. */
+    fun nameOf(key: String): String = names[key] ?: key
 
     private val customCache: Map<String, ImageVector> = customPaths.associate { (key, d) -> key to line(1.7f, d) }
 
@@ -642,7 +653,10 @@ internal object CategoryLineIcons {
             .build()
 }
 
-/** Asks for a name, says when it is empty or taken, and adds it. */
+/**
+ * Design "4 · Icons by theme": its own page, the name at the top with the
+ * chosen icon beside it, then the icons in four groups of six.
+ */
 @Composable
 private fun NewCategoryDialog(
     add: suspend (String, String) -> CustomCategoryRepository.Result,
@@ -662,39 +676,186 @@ private fun NewCategoryDialog(
         }
         Unit
     }
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.category_new_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it.take(ExpenseCategory.MAX_NAME)
-                        problem = null
-                    },
-                    placeholder = { Text(stringResource(R.string.category_new_hint)) },
-                    singleLine = true,
-                    isError = problem != null,
-                    supportingText = problem?.let {
-                        {
-                            Text(
-                                stringResource(
-                                    if (it == CategoryNameProblem.TAKEN) R.string.category_name_taken else R.string.category_name_empty,
-                                ),
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                )
-                IconPicker(selected = icon, onPick = { icon = it })
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val colors = gridColors
+        val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        Box(modifier = Modifier.fillMaxSize().background(colors.page)) {
+            Orbs(colors)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = maxOf(top + 10.dp, 54.dp))
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(start = 18.dp, end = 18.dp, bottom = 22.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RoundButton(label = stringResource(R.string.form_cancel), onClick = onDismiss, colors = colors)
+                    Text(
+                        text = stringResource(R.string.category_new_title),
+                        color = colors.ink,
+                        fontSize = 17.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    Spacer(Modifier.width(38.dp))
+                }
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    NameField(
+                        name = name,
+                        onName = {
+                            name = it.take(ExpenseCategory.MAX_NAME)
+                            problem = null
+                        },
+                        icon = icon,
+                        problem = problem,
+                        onDone = submit,
+                        colors = colors,
+                    )
+                    IconThemes.forEach { (title, keys) ->
+                        Box(Modifier.padding(top = 2.dp)) { Overline(stringResource(title)) }
+                        IconRow(keys = keys, selected = icon, onPick = { icon = it }, colors = colors)
+                    }
+                }
+                val clean = ExpenseCategory.clean(name)
+                Box(
+                    modifier = Modifier
+                        .padding(top = 14.dp)
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .dropShadow(CircleShape, Shadow(radius = 24.dp, color = colors.buttonShadow, offset = DpOffset(0.dp, 10.dp), alpha = colors.buttonShadowAlpha))
+                        .clip(CircleShape)
+                        .background(colors.brass.copy(alpha = if (clean.isNotEmpty()) 1f else 0.4f))
+                        .clickable(enabled = clean.isNotEmpty(), role = Role.Button) { submit() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (clean.isNotEmpty()) stringResource(R.string.category_add_named, clean) else stringResource(R.string.category_new_title),
+                        color = colors.onBrass,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = submit) { Text(stringResource(R.string.category_new_add)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.form_cancel)) } },
-    )
+        }
+    }
 }
+
+/** "NAME", then the glass field: the chosen icon in a brass chip, the name, and the count. */
+@Composable
+private fun NameField(
+    name: String,
+    onName: (String) -> Unit,
+    icon: String,
+    problem: CategoryNameProblem?,
+    onDone: () -> Unit,
+    colors: GridColors,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val style = TextStyle(fontFamily = Inter, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Overline(stringResource(R.string.category_name))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .dropShadow(shape, Shadow(radius = 18.dp, color = colors.shadow, offset = DpOffset(0.dp, 6.dp), alpha = colors.shadowAlpha))
+            .clip(shape)
+            .background(colors.tile)
+            .border(if (problem != null) 1.5.dp else 1.dp, if (problem != null) MaterialTheme.colorScheme.error else colors.tileLine, shape)
+            .padding(start = 9.dp, end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(colors.chosenFill)
+                .border(1.5.dp, colors.brass, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(CategoryLineIcons.custom(icon), contentDescription = null, tint = colors.brass, modifier = Modifier.size(18.dp))
+        }
+        BasicTextField(
+            value = name,
+            onValueChange = onName,
+            singleLine = true,
+            textStyle = style,
+            cursorBrush = SolidColor(colors.brass),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = "Category name" },
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (name.isEmpty()) {
+                        Text(stringResource(R.string.category_new_hint), style = style.copy(color = colors.muted, fontWeight = FontWeight.Medium, fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    field()
+                }
+            },
+        )
+        Text("${name.length}/${ExpenseCategory.MAX_NAME}", color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    }
+    if (problem != null) {
+        Text(
+            text = stringResource(if (problem == CategoryNameProblem.TAKEN) R.string.category_name_taken else R.string.category_name_empty),
+            color = MaterialTheme.colorScheme.error,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+        )
+    }
+}
+
+/** One theme's six icons, each a 52-high glass tile; the chosen one in brass. */
+@Composable
+private fun IconRow(keys: List<String>, selected: String, onPick: (String) -> Unit, colors: GridColors) {
+    Row(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        keys.forEach { key ->
+            val chosen = key == selected
+            val shape = RoundedCornerShape(14.dp)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .dropShadow(shape, Shadow(radius = 18.dp, color = colors.shadow, offset = DpOffset(0.dp, 6.dp), alpha = colors.shadowAlpha))
+                    .clip(shape)
+                    .background(if (chosen) colors.chosenFill else colors.tile)
+                    .border(if (chosen) 1.5.dp else 1.dp, if (chosen) colors.brass else colors.tileLine, shape)
+                    .selectable(selected = chosen, role = Role.RadioButton, onClick = { onPick(key) })
+                    .semantics { contentDescription = CategoryLineIcons.nameOf(key) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = CategoryLineIcons.custom(key),
+                    contentDescription = null,
+                    tint = if (chosen) colors.brass else colors.muted,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+    }
+}
+
+/** The four themes of the design, six icons each, every icon once. */
+private val IconThemes: List<Pair<Int, List<String>>> = listOf(
+    R.string.icon_theme_home to listOf("kids", "family", "church", "pet", "plant", "tools"),
+    R.string.icon_theme_out to listOf("coffee", "drinks", "music", "game", "gift", "camera"),
+    R.string.icon_theme_money to listOf("savings", "bank", "laptop", "book", "tag", "star"),
+    R.string.icon_theme_around to listOf("fuel", "bus", "sport", "medicine", "beauty", "clothes"),
+)
 
 /** Says how many expenses will move to Others before deleting. */
 @Composable
@@ -737,50 +898,3 @@ private fun DeleteCategoryDialog(
     )
 }
 
-/** Six to a row, the chosen one ringed in brass. */
-@Composable
-private fun IconPicker(selected: String, onPick: (String) -> Unit) {
-    val colors = gridColors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.category_icon).uppercase(),
-            color = colors.muted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-        )
-        Column(
-            modifier = Modifier.selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            CategoryLineIcons.customKeys.chunked(ICONS_PER_ROW).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    row.forEach { key ->
-                        val chosen = key == selected
-                        val shape = RoundedCornerShape(12.dp)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(shape)
-                                .background(if (chosen) colors.chosenFill else Color.Transparent)
-                                .border(if (chosen) 1.5.dp else 1.dp, if (chosen) colors.brass else colors.muted.copy(alpha = 0.25f), shape)
-                                .selectable(selected = chosen, role = Role.RadioButton, onClick = { onPick(key) })
-                                .semantics { contentDescription = key },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = CategoryLineIcons.custom(key),
-                                contentDescription = null,
-                                tint = if (chosen) colors.brass else colors.muted,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private const val ICONS_PER_ROW = 6
