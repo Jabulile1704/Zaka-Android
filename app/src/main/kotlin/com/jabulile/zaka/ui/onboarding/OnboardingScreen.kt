@@ -1,16 +1,15 @@
 package com.jabulile.zaka.ui.onboarding
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,9 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,7 +64,7 @@ private val Ink: Color
 private val Muted: Color
     @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
-private enum class Art { LOG, INSIGHTS, BUDGET, CARDS }
+private enum class Art { LOG, INSIGHTS, BUDGET, CARDS, YOURS }
 
 private data class Page(val headingRes: Int, val bodyRes: Int, val art: Art)
 
@@ -77,24 +73,29 @@ private val Pages = listOf(
     Page(R.string.tutorial_insights_heading, R.string.tutorial_insights_body, Art.INSIGHTS),
     Page(R.string.tutorial_budget_heading, R.string.tutorial_budget_body, Art.BUDGET),
     Page(R.string.tutorial_cards_heading, R.string.tutorial_cards_body, Art.CARDS),
+    Page(R.string.tutorial_yours_heading, R.string.tutorial_yours_body, Art.YOURS),
 )
 
 /**
- * The four pages a first-time user sees once, as the design draws them: art,
+ * The pages a first-time user sees once, as the design draws them: art,
  * a heading and a line of text, then the step dots and one button.
  *
  * Skip sits top right on every page but the last, where the button itself
- * finishes. [onFinished] is called either way; the caller remembers it.
+ * finishes. Pages turn by swiping either way, or with Next and Back.
+ * [onFinished] is called either way; the caller remembers it.
  */
 @Composable
 fun OnboardingScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var index by rememberSaveable { mutableIntStateOf(0) }
+    val pager = rememberPagerState { Pages.size }
+    val scope = rememberCoroutineScope()
+    val index = pager.currentPage
     val last = index == Pages.lastIndex
+    fun goTo(page: Int) { scope.launch { pager.animateScrollToPage(page) } }
 
-    BackHandler(enabled = index > 0) { index -= 1 }
+    BackHandler(enabled = index > 0) { goTo(index - 1) }
 
     ZakaBackdrop(modifier = modifier, orbs = WarmOrbs) {
         Column(
@@ -107,8 +108,21 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                if (index > 0) {
+                    TextButton(onClick = { goTo(index - 1) }) {
+                        Icon(LineIcons.Previous, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
+                        Text(
+                            stringResource(R.string.tutorial_back),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Muted,
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.width(1.dp))
+                }
                 if (!last) {
                     TextButton(onClick = onFinished) {
                         Text(
@@ -121,13 +135,12 @@ fun OnboardingScreen(
                 }
             }
 
-            AnimatedContent(
-                targetState = index,
-                transitionSpec = { fadeIn(tween(240)).togetherWith(fadeOut(tween(120))) },
-                label = "onboarding page",
+            HorizontalPager(
+                state = pager,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
+                pageSpacing = 24.dp,
             ) { shown ->
                 val page = Pages[shown]
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -143,6 +156,7 @@ fun OnboardingScreen(
                             Art.INSIGHTS -> InsightsArt()
                             Art.BUDGET -> BudgetArt()
                             Art.CARDS -> CardsArt()
+                            Art.YOURS -> YoursArt()
                         }
                     }
                     Text(
@@ -189,7 +203,7 @@ fun OnboardingScreen(
                     }
                 }
                 Button(
-                    onClick = { if (last) onFinished() else index += 1 },
+                    onClick = { if (last) onFinished() else goTo(index + 1) },
                     modifier = Modifier.height(58.dp),
                     shape = RoundedCornerShape(29.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Brand, contentColor = Color.White),
@@ -344,6 +358,34 @@ private fun CardsArt() {
                     .background(Brush.linearGradient(colours))
                     .border(1.dp, Color.White.copy(alpha = 0.45f), shape),
             )
+        }
+    }
+}
+
+/** What is new: categories of your own, light or dark, and backups. */
+@Composable
+private fun YoursArt() {
+    GlassSurface(modifier = Modifier.width(300.dp), shape = RoundedCornerShape(28.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+            listOf(
+                R.string.tutorial_yours_custom to LineIcons.Plus,
+                R.string.tutorial_yours_dark to LineIcons.Brightness,
+                R.string.tutorial_yours_backup to LineIcons.Lock,
+            ).forEach { (label, icon) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier.size(40.dp).background(Brand.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(icon, contentDescription = null, tint = Brand, modifier = Modifier.size(20.dp))
+                    }
+                    Text(stringResource(label), fontWeight = FontWeight.SemiBold, color = Ink)
+                }
+            }
         }
     }
 }

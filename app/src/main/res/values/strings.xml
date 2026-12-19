@@ -111,16 +111,22 @@
     <!-- First-run tutorial -->
     <string name="tutorial_skip">Skip</string>
     <string name="tutorial_next">Next</string>
+    <string name="tutorial_back">Back</string>
+    <string name="tutorial_yours_heading">Make Zaka yours</string>
+    <string name="tutorial_yours_body">Create your own categories with their own icons, enjoy it in light or dark mode, and back everything up so a new phone picks up where you left off.</string>
+    <string name="tutorial_yours_custom">Your own categories</string>
+    <string name="tutorial_yours_dark">Light or dark</string>
+    <string name="tutorial_yours_backup">Backup and restore</string>
     <string name="tutorial_start">Get started</string>
     <string name="tutorial_step">Step %1$d of %2$d</string>
     <string name="tutorial_log_heading">Log a spend in seconds</string>
-    <string name="tutorial_log_body">Tap the + button, enter the amount and pick a category. Zaka groups everything by day for you.</string>
+    <string name="tutorial_log_body">Tap +, enter the amount, pick a category from the grid and add a date or note. Zaka groups everything by day.</string>
     <string name="tutorial_insights_heading">See where your money goes</string>
-    <string name="tutorial_insights_body">Insights compares this month with the last few, so you spot patterns early.</string>
+    <string name="tutorial_insights_body">Insights shows six months at a glance and where each rand went, so you spot patterns early.</string>
     <string name="tutorial_budget_heading">Set a budget you can keep</string>
-    <string name="tutorial_budget_body">Give each category a monthly limit. Zaka warns you before you go over.</string>
+    <string name="tutorial_budget_body">Give any category a monthly limit and see what is left. Zaka warns you before you go over.</string>
     <string name="tutorial_cards_heading">Every loyalty card, one tap away</string>
-    <string name="tutorial_cards_body">Scan your store cards once and show the barcode at the till. No more wallet digging.</string>
+    <string name="tutorial_cards_body">Scan a store card once. At the till, show it as a barcode or QR code, with the screen brightened for the scanner.</string>
     <string name="tutorial_this_month">This month</string>
     <string name="tutorial_of_budget">of budget</string>
 
